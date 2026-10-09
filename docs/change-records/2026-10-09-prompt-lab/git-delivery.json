@@ -1,0 +1,9 @@
+{
+  "feature_commit": "9474bca0bade78760565c51ac07d7cf3314a3a20",
+  "branch": "refactor/module-layout",
+  "pushed": false,
+  "source_manifest_tracks_feature_commit": "9474bca0bade78760565c51ac07d7cf3314a3a20",
+  "source_manifest_note": "SHA values describe files in the feature commit, not later handoff-only edits.",
+  "rollback": "git revert 9474bca0bade78760565c51ac07d7cf3314a3a20",
+  "independent_claude_review": false
+}
