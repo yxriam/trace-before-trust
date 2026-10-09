@@ -1,0 +1,19 @@
+{
+  "model": "Qwen3.5-2B",
+  "quantization": "Q8_0",
+  "publisher": "unsloth/Qwen3.5-2B-GGUF",
+  "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+  "files": [
+    {
+      "file": "Qwen3.5-2B-Q8_0.gguf",
+      "sha256": "1b04acba824817554f4ce23639bc8495ff70453b8fcb047900c731521021f2c1",
+      "bytes": 2012012800
+    },
+    {
+      "file": "mmproj-F16.gguf",
+      "sha256": "7035e9cb8d7c6a9681d07eef9a364783e86ea4cd73faab2eabb4f43a101830c7",
+      "bytes": 668227264
+    }
+  ],
+  "llama_commit": "5e1d74043eb84f5f82471a1c5d4c8171a4c0fcba"
+}

@@ -89,6 +89,8 @@
 
   一次只改一个变量，保存原始输出，逐句检查重复、伪造引用和遗漏的防范动作。
 
+**独立提示词评测**：使用 [Prompt Lab](PROMPT-LAB.md) 在本地 Qwen3.5-2B 上比较自定义提示词与文字/图片/视频用例。网页与CLI共用逻辑，客观检查和人工语义复核分开；不会改生产账号提示词。
+
 **验证**：`tests/test_account_risk.py`、`test_account_story.py`、`test_account_scope.py`、`test_account_llm.py`。
 
 ## ③ 生成

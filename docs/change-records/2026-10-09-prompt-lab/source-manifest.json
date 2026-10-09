@@ -1,0 +1,62 @@
+[
+  {
+    "path": "collector/eval/prompt_lab.py",
+    "sha256": "20fd8685c54bd61e4874503205cf678413c0cdfaeac68d507778a10fd787c12d"
+  },
+  {
+    "path": "collector/eval/prompt_lab.html",
+    "sha256": "4634bf204b0a450e3335e29a8fe8300602511914a28655e8bab66205b9e02f79"
+  },
+  {
+    "path": "collector/eval/data/prompt-lab-example.json",
+    "sha256": "fba1ae28e74d2c669135ce97dff68ac19c54fd053c0bb24867ffe3a1f73b78a4"
+  },
+  {
+    "path": "collector/eval/data/prompt-lab-smoke.json",
+    "sha256": "a158064ec25147a4c7889c1c0a2a3339cb717883d355d881064f752bc98e974b"
+  },
+  {
+    "path": "collector/eval/data/build-prompt-lab-smoke.py",
+    "sha256": "0e3e11994c6db0376f5068223bdeb95d46011cf19d8cfbc06bb1e3050f4b5b9b"
+  },
+  {
+    "path": "inference/install/install-prompt-lab.sh",
+    "sha256": "a7668c54326b6eb5adf02a2daa260a677dac2e72a4eb4d599e85b5d665c13e8a"
+  },
+  {
+    "path": "inference/install/prompt-lab-runtime.sh",
+    "sha256": "f9f135b99ddb9f1032cc42fd2a9eb6374de00f35e8c5f3e3aa33ce34a822aaec"
+  },
+  {
+    "path": "scripts/start-prompt-lab.ps1",
+    "sha256": "a194d4182d7315f1aca63786b90e1791900d8dfab4d75433e1fb1a3eb4c49fd9"
+  },
+  {
+    "path": "scripts/stop-prompt-lab.ps1",
+    "sha256": "f6ba99de7520f956ffe1315f70a2d8ade1e540993c2d0038a08ed8dfdf6cc905"
+  },
+  {
+    "path": "tests/test_prompt_lab.py",
+    "sha256": "42f96fe06a2d56fbd6fdd1f40e88711fb30d6fbe9abcbfdeff6c54eb4c756661"
+  },
+  {
+    "path": "docs/guides/PROMPT-LAB.md",
+    "sha256": "067edec933c7101f16535cc4eb18e6c957e2308cc20f40cdfc253af922f2e0bd"
+  },
+  {
+    "path": "docs/guides/DEVELOPMENT.md",
+    "sha256": "5c10adda9cc59b8d453ca1f1f41f16324d59851221b810d6e4c200906e6e65ba"
+  },
+  {
+    "path": "docs/STATUS.md",
+    "sha256": "501d2422b72bdbb33c951ed8c20447d6e76fb74628c9165428e97e6dbafca443"
+  },
+  {
+    "path": "docs/specs/local-prompt-lab.md",
+    "sha256": "0bb6b3b783ce3f97315493336b49dcc3e7dd42947f1702ac4d40e69edec8991a"
+  },
+  {
+    "path": "docs/AI-HANDOFF.md",
+    "sha256": "f0530eb4267de43bcec86c6630e05711ea6165eb3977d6cdc2b415951e901e60"
+  }
+]

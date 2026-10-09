@@ -2,7 +2,7 @@
 
 只写**现在的状态和下一步**，保持一页以内。过程与证据在 `docs/change-records/`，不要把流水账写在这里。
 
-更新：2026-10-10 02:05（Pacific/Auckland），Claude。
+更新：2026-10-10，Codex（Prompt Lab）；其他功能状态沿用共同交接。
 
 ## 现在的状态
 
@@ -25,9 +25,9 @@
 - LICENSE 采用 MIT 仍是草案。
 - 付费云端接口（腾讯 YT HumanActor、TruthScan）未实测，只确认了就绪状态。
 
-## 并行任务（Codex，未完成）
+## 独立提示词评测（Codex）
 
-Prompt Lab（本地 Qwen3.5-2B 提示词评测，网页 + 命令行）：规格 `docs/specs/local-prompt-lab.md`，记录 `docs/change-records/2026-10-09-prompt-lab/记录.md`。代码与测试在工作区**尚未提交**（`collector/eval/prompt_lab.*`、`tests/test_prompt_lab.py`、`inference/install/install-prompt-lab.sh`），程序测试有待修复重验，尚无模型或网页验收。它使用独立端口和模型目录，不影响 8002。这些未提交文件不属于目录重组任务，推送时不要夹带；`scripts\test.ps1` 会发现 `test_prompt_lab.py`，在它修好之前整套测试可能因此失败。
+Prompt Lab已完成本地工具验收（2026-10-10）：Qwen3.5-2B Q8_0＋视觉文件，独立8015/8016、32K；网页＋CLI、自动客观检查/并排比较/原始报告/独立人工复核。[指南](guides/PROMPT-LAB.md)。21项程序测试和lint通过；10次真实生成，8例矩阵每提示词2/4客观通过，图片数字和视频JSON失败保留，不能说模型语义全通过。已有Edge实点/下载/复核/布局/停止重启验证通过。未替换生产提示词/未停改8002；未调用Claude独立审查。任务文件待单独feat提交，不推送；记录2026-10-09-prompt-lab。原权重/日志/媒体不提交。
 
 ## 仍未解决
 

@@ -1,0 +1,44 @@
+{
+  "model_calls": 0,
+  "historical_download_matches": true,
+  "page_errors": [],
+  "restart_verified": true,
+  "production_8002_healthy": true,
+  "models": [
+    {
+      "id": "qwen3.5-2b-prompt-lab",
+      "aliases": [
+        "qwen3.5-2b-prompt-lab"
+      ],
+      "tags": [],
+      "object": "model",
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "created": 1791552225,
+      "owned_by": "llamacpp",
+      "meta": {
+        "vocab_type": 2,
+        "n_vocab": 248320,
+        "n_ctx": 32768,
+        "n_ctx_train": 262144,
+        "n_embd": 2048,
+        "n_params": 1881825088,
+        "size": 2001050880,
+        "ftype": "Q8_0"
+      }
+    }
+  ],
+  "tool_ready": true,
+  "screenshots": [
+    "logs/prompt-lab/web-final-desktop.png",
+    "logs/prompt-lab/web-final-mobile.png"
+  ]
+}
