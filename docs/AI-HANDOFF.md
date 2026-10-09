@@ -2,13 +2,14 @@
 
 只写**现在的状态和下一步**，保持一页以内。过程与证据在 `docs/change-records/`，不要把流水账写在这里。
 
-更新：2026-10-10，Codex（Prompt Lab）；其他功能状态沿用共同交接。
+更新：2026-10-10 03:00（Pacific/Auckland），Claude（发布状态）；Prompt Lab 一节由 Codex 维护。
 
 ## 现在的状态
 
 | 项目 | 状态 |
 |---|---|
-| 源码 | 唯一源码 `D:\project\facebook\talking-head-lab`，分支 `refactor/module-layout`，未推送；`main` 与远端仍在 `5026841` |
+| 源码 | 唯一源码 `D:\project\facebook\talking-head-lab`。目录重组已发布：PR #1 合并到 `main`（合并提交 `1ca7a65`），CI 两个 job（Python 测试、Web 构建）在 PR 和 `main` 上均通过 |
+| 未推送 | 本地分支 `refactor/module-layout` 在合并之后又有 Prompt Lab 的 2 个提交（`9474bca`、`9b8514f`）及本次交接更新，尚未推送 |
 | 运行服务 | 已切换到本仓库：3100 界面、8003 采集、WSL 8002 推理均来自这里（Codex 完成 T0–T3，AC01–AC05 通过，88 项程序测试与前端构建通过） |
 | 功能实测 | Claude 在运行中的网站完成 T4：爬取、导出、账号分类、私人账号分析、音色克隆、四个本地视频模型、检测与界面交接均通过；详情见 [切换记录](change-records/2026-10-09-module-layout/记录.md) |
 | 修复 | `3097796`（超长语音报错显示真实原因、去掉 JoyVASA 残留的背景进度文字）已部署，报错已复验；`8293d12`（TruthScan 云端复核默认不勾选）已在界面确认 |
@@ -16,9 +17,9 @@
 
 ## 下一步
 
-1. 推送 `refactor/module-layout`（用户的 PowerShell 里 `git` 不在 PATH，需要用 git 的完整路径或由 Codex 推送）。
-2. 开 PR，CI 两个 job 变绿后合并到 `main`；核对 GitHub 上 README 的图片与结构图。
-3. 推送后把本文件和 `docs/STATUS.md` 更新为已发布状态。
+1. 本地同步 `main`：`git fetch origin main:main`。
+2. 推送 Prompt Lab 的提交并开第二个 PR，CI 通过后合并（需要用户决定是否发布 Prompt Lab）。
+3. 之后的新工作从最新的 `main` 开分支。
 
 ## 等用户决定
 
