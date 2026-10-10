@@ -32,7 +32,7 @@ Prompt Lab已完成本地工具验收（2026-10-10）：Qwen3.5-2B Q8_0＋视觉
 
 ## Prompt Lab自动改写（正在实现）
 
-2026-10-11活动默认已恢复正常反诈，唯一维护入口prompts.json的prompt_lab组（4字段）；Python/HTML/旧审核包不再覆盖默认。无效审核JSON已修复，22条文字/11原件/12批保留。52项相关程序测试/lint通过；8016已加载新代码，真实页面中央入口、桌面/移动、旧包切换和下载验收通过，0生成/POST、无活动任务。Prompt-Lab.code-workspace简化显示必要文件，其他实验隐藏不删除。依前次要求未做Ray/Qwen语义实跑；语义模型未安装。正在显式审查并提交本轮文件，未推送；Claude未调用。规格prompt-lab-single-entry.md，记录2026-10-11-prompt-lab-single-entry。
+2026-10-11活动默认已恢复正常反诈，唯一维护入口prompts.json的prompt_lab组（4字段）；Python/HTML/旧审核包不再覆盖默认。无效审核JSON已修复，22条文字/11原件/12批保留。52项相关程序测试/lint通过；8016已加载新代码，真实页面中央入口、桌面/移动、旧包切换和下载验收通过，0生成/POST、无活动任务。Prompt-Lab.code-workspace简化显示必要文件，其他实验隐藏不删除。依前次要求未做Ray/Qwen语义实跑；语义模型未安装。本地功能提交53e9839已完成，未推送；Claude未调用。规格prompt-lab-single-entry.md，记录2026-10-11-prompt-lab-single-entry。
 
 ## 仍未解决
 
