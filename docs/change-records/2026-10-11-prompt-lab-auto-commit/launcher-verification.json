@@ -3,5 +3,8 @@
   "existing_index_guard_verified": true,
   "head_and_index_unchanged": true,
   "exit_code": 1,
-  "line_endings": "LF"
+  "line_endings": "LF",
+  "default_entry_no_changes_passed": true,
+  "no_empty_commit": true,
+  "no_real_remote_push": true
 }

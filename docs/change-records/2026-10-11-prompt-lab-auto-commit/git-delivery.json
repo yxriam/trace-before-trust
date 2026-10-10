@@ -1,0 +1,10 @@
+{
+  "source_commit": "7b0e34cb8545b961d29be242aadcb9a776396cde",
+  "pushed": false,
+  "automatic_main_repo_commit_tested": false,
+  "automatic_commits_in_disposable_repositories_tested": true,
+  "main_check_only_passed": true,
+  "main_no_changes_entry_passed": true,
+  "existing_tests": 52,
+  "git_integration_tests": 19
+}
