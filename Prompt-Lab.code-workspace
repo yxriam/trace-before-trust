@@ -34,6 +34,19 @@
           "${workspaceFolder}/../../scripts/start-prompt-lab.ps1"
         ],
         "problemMatcher": []
+      },
+      {
+        "label": "审核并提交 Prompt Lab（本地）",
+        "type": "process",
+        "command": "powershell.exe",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "${workspaceFolder}/../../scripts/auto-commit-prompt-lab.ps1"
+        ],
+        "problemMatcher": []
       }
     ]
   }

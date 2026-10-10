@@ -120,3 +120,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stop-prompt-lab.ps1
 页面载入/导出不运行模型。审核并勾选确认后再点击“开始自动改写”；全部候选、差异、失败与停止原因保留，最佳候选只下载，不自动写回生产或中央配置。若需采用最佳候选，通过同一个prompts.json管理区审核保存。
 
 本轮按先前用户要求停在实际生成前：52项程序测试与页面验收不替代真实Qwen语义验收，语义向量模型尚未安装。
+
+## 一键审核提交
+
+双击 `scripts/auto-commit-prompt-lab.cmd`，或执行：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/auto-commit-prompt-lab.ps1
+```
+
+脚本只选定Prompt Lab运行文件、相关测试和说明，显示/保存受检diff与SHA，检查通过才暂存和本地提交；随后另作交接记录提交。现有其他账号评测改动、个人采集资料、日志、权重不混入。有已有暂存、Git冲突、检查失败或检查期间内容变化则停止，不强推、不reset；提交失败时保留暂存方便检查。默认提交说明是`chore: update Prompt Lab after automated checks`，可用`-Message "fix: 你的说明"`指定。
+
+`-CheckOnly`只审核，不暂存/提交/推送；`-Push`明确启用提交后正常推送origin当前分支。推送失败保留本地提交，报告记录真实状态，不把失败说成没发生提交。每次本地报告在`logs/prompt-lab/git-audit/<id>/report.json`；通过时输出源提交号和`git revert --no-edit <提交号>`回退命令，已推送后回退再普通push，避免强推改写历史。
+
+自动审核是结构、范围、语法、程序测试、已知密钥特征等检查，不是独立人工/Claude审查。按AGENTS.md要求，修改prompts.json时需先在Prompt Lab点击“开始自动改写”，用当前配置完成真实Qwen评测，并在结果页对baseline默认正文留下人工pass；脚本核对配置SHA与已记录报告/复核，缺少则拒绝自动提交。语义正确不能用静态检查代替。自动提交不会安装依赖或主动调用模型；检查所需ruff/Node/PowerShell应已就绪。

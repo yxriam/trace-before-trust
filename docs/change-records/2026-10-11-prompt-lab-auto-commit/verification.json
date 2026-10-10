@@ -1,0 +1,12 @@
+{
+  "git_integration_tests": 19,
+  "existing_prompt_lab_tests": 52,
+  "main_repository_check_only": "passed",
+  "main_repo_staged_by_script": false,
+  "main_repo_commit_by_script": null,
+  "main_repo_push_by_script": false,
+  "report_reference": "logs/prompt-lab/git-audit/20261010T170841Z-35b820cf/report.json",
+  "excluded_preexisting_evaluation_scripts": 4,
+  "independent_claude_review": "not_performed",
+  "new_model_inference_by_script": 0
+}
