@@ -1,0 +1,40 @@
+{
+  "folders": [
+    {
+      "name": "Prompt Lab",
+      "path": "collector/eval"
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "eval_*.py": true,
+      "prepare_prompt_review.py": true,
+      "_paths.py": true,
+      "**/__pycache__": true,
+      ".prompt-history": true,
+      "**/*-eval": true,
+      "data/cases.json": true,
+      "data/scope-cases.json": true,
+      "data/prompt-lab-smoke.json": true,
+      "data/build-prompt-lab-smoke.py": true
+    }
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "启动 Prompt Lab（不自动生成）",
+        "type": "process",
+        "command": "powershell.exe",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "${workspaceFolder}/../../scripts/start-prompt-lab.ps1"
+        ],
+        "problemMatcher": []
+      }
+    ]
+  }
+}

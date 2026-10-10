@@ -11,6 +11,7 @@
 | 账号风险分析（规则） | 可用 | 证据编号可追溯，中英双语 |
 | 账号风险分析（Qwen 改写） | 可用，质量待提升 | 10 个合成用例 7 个通过人工语义检查；失败时退回规则草稿 |
 | 提示词评测 Prompt Lab | 本地可用，未推送 | Qwen3.5-2B Q8_0，网页＋CLI，文字/图片/视频；21项工具测试通过、10次真实生成完成、网页验收通过；模型错误单独记录；[指南](guides/PROMPT-LAB.md) |
+| Prompt Lab 审核后自动改写 | 本地单一入口可用，真实优化待运行 | 默认恢复反诈，prompts.json唯一维护源；52项程序测试/lint和页面验收通过；原件/材料保留；零新增Qwen/ASR生成，语义模型未安装，未推送 |
 | 重大防范矛盾的时间与影响说明 | 未实现 | 规格 `specs/account-warning-conflicts.md` T1–T4 |
 | 音色克隆（Chatterbox） | 可用 | 本地 GPU |
 | 人像视频 | 可用 | SadTalker、EchoMimic V1、JoyVASA、EchoMimic V3 Flash；云端 YT HumanActor 需自备账号 |

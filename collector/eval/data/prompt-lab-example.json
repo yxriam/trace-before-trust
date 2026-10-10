@@ -1,68 +1,33 @@
 {
-  "prompts": [
-    {
-      "name": "direct",
-      "system": "完成用户给出的任务。只依据输入，不补充未提供的事实。"
-    },
-    {
-      "name": "structured",
-      "system": "完成用户给出的任务。先核对字段、条件和原文，再回答。若要求JSON，只输出合法JSON，保留原文语言，不增加字段或事实。"
-    }
-  ],
   "cases": [
     {
-      "id": "extract",
-      "input": "从下面材料提取code和count，输出JSON且只包含这两个字段。材料：code=K7；count=3。",
+      "id": "synthetic-personal",
+      "input": "{\"facts\": [{\"id\": \"E1\", \"text\": \"这个账号记录个人日常生活。\", \"date\": \"缺失\"}, {\"id\": \"E2\", \"text\": \"帖子写道：陌生人要求我给验证码，我拒绝了。\", \"date\": \"缺失\"}], \"allowed_evidence_ids\": [\"E1\", \"E2\"]}",
       "checks": [
         {
-          "type": "json"
-        },
-        {
-          "type": "json_equals",
-          "path": "code",
-          "value": "K7"
-        },
-        {
-          "type": "json_equals",
-          "path": "count",
-          "value": 3
-        }
-      ],
-      "notes": "合成材料，不是真实人物数据。"
-    },
-    {
-      "id": "quote",
-      "input": "原文是：“I prefer email.” 请原样引用，不翻译，输出一段中文说明。",
-      "checks": [
-        {
-          "type": "contains",
+          "type": "account_warning",
           "values": [
-            "I prefer email."
+            "E1",
+            "E2"
           ]
         },
         {
           "type": "quotes",
           "sources": [
-            "I prefer email."
-          ]
-        },
-        {
-          "type": "not_contains",
-          "values": [
-            "转账",
-            "验证码"
+            "这个账号记录个人日常生活。",
+            "帖子写道：陌生人要求我给验证码，我拒绝了。"
           ]
         }
       ],
-      "notes": "格式/引用检查不保证所有语义正确。"
+      "notes": "合成示例，不是真实人物资料"
     }
   ],
   "settings": {
     "temperature": 0,
     "top_p": 1,
-    "max_tokens": 512,
-    "thinking": false,
+    "max_tokens": 2048,
     "repeat": 1,
-    "seed": 42
+    "seed": 42,
+    "thinking": false
   }
 }

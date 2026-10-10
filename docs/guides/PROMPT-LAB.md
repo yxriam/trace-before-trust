@@ -93,3 +93,30 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stop-prompt-lab.ps1
 ```
 
 只停止校验身份的Prompt Lab PID。原8002及现有网页/采集服务不在脚本目标中。代码回退用本任务实际提交的git revert；模型与历史报告留本机，需要时重新启动即可。账号分析仍遵守先分类、仅私人进入生产风险模型；本工具是独立通用评测，不自动接管账号流水线。
+
+## 当前入口与必要文件（2026-10-11）
+
+提示词维护入口只有 `collector/eval/prompts.json`，Prompt Lab使用 `prompt_lab` 组的 `system`、`locked_rules`、`proposer`、`goal`。上方提示词管理区与直接编辑这个JSON操作的是同一文件；默认展示只读，不再从Python、HTML或旧审核包读取另一份默认指令。修改在下一次任务生效，本轮任务使用已冻结配置并记录SHA。候选与原报告是运行快照，不是另一个维护入口。
+
+| 文件 | 为什么运行需要它 |
+|---|---|
+| `prompt_lab.py` | 网页HTTP服务、模型请求、评测与报告 |
+| `prompt_lab.html` | 用户页面 |
+| `prompt_optimizer.py` | 有预算的自动改写循环 |
+| `prompt_similarity.py` | 字面相似度；语义服务未安装时不会伪造语义分数 |
+| `prompts.json` | 唯一默认提示词配置 |
+| `prompts.py` | 加载及校验配置、为材料包附上当前默认 |
+| `prompt_store.py` | 页面编辑、确认、并发保护与旧版本存档 |
+| `data/prompt-lab-example.json` | 默认合成材料与检查，不保存提示词 |
+
+运行还需要已有Python虚拟环境、本地Qwen/视觉权重和llama.cpp。`scripts/start-prompt-lab.ps1`、`stop-prompt-lab.ps1` 与 `inference/install/prompt-lab-runtime.sh`负责独立8015/8016启停；不调用模型生成。
+
+`Prompt-Lab.code-workspace`是VS Code简化视图，仅隐藏其他实验文件，不删除它们。可用VS Code打开该工作区，或运行其“启动 Prompt Lab（不自动生成）”任务。
+
+其他文件：`prepare_prompt_review.py`只在准备采集审核包时需要；`eval_*.py`与其他data文件是账号专项评测；`build-prompt-lab-smoke.py`生成合成测试媒体；`tests/test_prompt*.py`用于开发验证；`docs/`是规格/指南/记录。`.prompt-history/`、`logs/`、`crawl-data/`为本地版本、报告、审核材料及原件，不提交Git、不作为默认模板。首次安装脚本只用于安装，不需每次运行。
+
+审核包只存材料、媒体、参考和数值参数；历史模板不会覆盖当前默认。图片/视频分批输入，原音轨供播放或人工转写，空白不等于已理解语音。资料与引用、原件及其来源保留，不补造。参考只供评分，不进入生成或候选提出请求；当前字面相似度不是语义正确率，一个账号的分批材料不能证明跨账号通用性。
+
+页面载入/导出不运行模型。审核并勾选确认后再点击“开始自动改写”；全部候选、差异、失败与停止原因保留，最佳候选只下载，不自动写回生产或中央配置。若需采用最佳候选，通过同一个prompts.json管理区审核保存。
+
+本轮按先前用户要求停在实际生成前：52项程序测试与页面验收不替代真实Qwen语义验收，语义向量模型尚未安装。

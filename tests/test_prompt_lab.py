@@ -12,6 +12,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import _paths  # noqa: F401
+import prompts
 import prompt_lab as lab
 
 
@@ -286,6 +287,43 @@ class WebTests(unittest.TestCase):
         self.assertEqual((folder / 'report.json').read_bytes(), original)
         self.assertEqual(self.call('/api/runs/' + 'b' * 32 + '/raw'), report)
         self.assertEqual(self.server.lab.client.calls, [])
+
+    def test_draft_loading_is_read_only_and_never_starts_a_model(self):
+        self.server.lab.output = Path(self.temp.name) / 'runs'
+        folder = Path(self.temp.name) / 'drafts' / ('d' * 32)
+        folder.mkdir(parents=True)
+        draft = {'suite': suite(), 'review': {'facts': ['synthetic']}}
+        lab.save_json(folder / 'draft.json', draft)
+        self.assertEqual(self.call('/api/drafts/' + 'd' * 32), prompts.review_defaults(draft))
+        self.assertEqual(self.server.lab.client.calls, [])
+        self.assertIsNone(self.server.lab.active)
+        with self.assertRaises(HTTPError):
+            self.call('/api/drafts/invalid')
+
+    def test_optimizer_api_uses_same_local_worker_and_saves_report(self):
+        run_id = self.call('/api/optimize', {'suite': suite(), 'optimization': {'max_rounds': 1, 'budget': 4}})['run_id']
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            try:
+                data = self.call('/api/runs/' + run_id)
+                if data['report']['status'] != 'running':
+                    break
+            except HTTPError:
+                pass
+            time.sleep(.02)
+        self.assertEqual(data['report']['kind'], 'optimization')
+        self.assertEqual(data['report']['status'], 'completed')
+        self.assertTrue((Path(self.temp.name) / run_id / 'best-prompt.txt').is_file())
+        self.assertGreater(len(self.server.lab.client.calls), 0)
+
+    def test_stale_default_from_old_browser_is_rejected_before_generation(self):
+        value = suite()
+        value['prompts'] = [{'name': 'anti-fraud-general', 'system': 'STALE_DEFAULT'}]
+        with self.assertRaises(HTTPError) as error:
+            self.call('/api/runs', value)
+        self.assertEqual(error.exception.code, 400)
+        self.assertEqual(self.server.lab.client.calls, [])
+        self.assertIsNone(self.server.lab.active)
 
     def test_invalid_check_never_starts_a_model_job(self):
         with self.assertRaises(HTTPError) as error:

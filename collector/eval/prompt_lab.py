@@ -11,9 +11,12 @@ import json
 import mimetypes
 import os
 import re
+import sys
 import threading
 import time
 import uuid
+
+import prompts
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -26,7 +29,7 @@ DEFAULT_OUTPUT = ROOT / 'logs' / 'prompt-lab' / 'runs'
 DEFAULT_ENDPOINT = 'http://127.0.0.1:8015'
 DEFAULT_MODEL = 'qwen3.5-2b-prompt-lab'
 MAX_BODY = 64 * 1024 * 1024
-CHECKS = {'json', 'contains', 'not_contains', 'regex', 'json_equals', 'allowed_ids', 'quotes', 'no_duplicate_paragraphs'}
+CHECKS = {'json', 'contains', 'not_contains', 'regex', 'json_equals', 'allowed_ids', 'quotes', 'no_duplicate_paragraphs', 'similarity', 'account_warning'}
 DEFAULTS = {'temperature': 0, 'top_p': 1, 'max_tokens': 512, 'thinking': False, 'repeat': 1, 'seed': 42}
 REPORT_IO = threading.RLock()
 
@@ -163,12 +166,23 @@ def validate_suite(suite, base=None, allow_paths=False):
                 values = check.get('values')
                 if not isinstance(values, list) or not values or any(not isinstance(item, str) or not item for item in values):
                     raise ValueError(kind + '需要非空values字符串数组')
-            if kind in {'quotes', 'allowed_ids'}:
+            if kind in {'quotes', 'allowed_ids', 'account_warning'}:
                 key = 'sources' if kind == 'quotes' else 'values'
                 if not isinstance(check.get(key), list) or any(not isinstance(item, str) for item in check[key]):
                     raise ValueError(kind + '需要' + key + '字符串数组')
             if kind == 'json_equals' and ('path' not in check or 'value' not in check):
                 raise ValueError('json_equals需要path和value')
+            if kind == 'similarity':
+                if not isinstance(check.get('reference'), str) or not 1 <= len(check['reference']) <= 6000:
+                    raise ValueError('similarity需要非空reference，最多6000字符')
+                if type(check.get('threshold', .8)) not in (int, float) or not 0 <= check.get('threshold', .8) <= 1:
+                    raise ValueError('相似度threshold须为0至1')
+                if check.get('method', 'lexical') not in {'lexical', 'semantic'}:
+                    raise ValueError('相似度method只支持lexical/semantic')
+                if check.get('method') == 'semantic':
+                    from prompt_similarity import semantic_ready
+                    if not semantic_ready():
+                        raise ValueError('语义评分模型未就绪，请先选择安装或使用明确标注的字面比较')
             if kind == 'regex':
                 if not isinstance(check.get('pattern'), str) or len(check['pattern']) > 500:
                     raise ValueError('regex需要最多500字符的pattern')
@@ -222,6 +236,12 @@ def validate_suite(suite, base=None, allow_paths=False):
     return {'prompts': clean_prompts, 'cases': clean_cases, 'settings': settings}
 
 
+def check_default_prompt(suite, config):
+    for prompt in suite['prompts']:
+        if prompt['name'] == 'anti-fraud-general' and prompt['system'] != config['system']:
+            raise ValueError('默认提示词已变化，请刷新prompts.json配置后再运行')
+
+
 def texts(value):
     if isinstance(value, str):
         return [value]
@@ -248,7 +268,33 @@ def parse_output(text):
 def evaluate_check(check, text):
     kind = check['type']
     try:
-        if kind == 'json':
+        if kind == 'similarity':
+            from prompt_similarity import compare
+            sample = text
+            if check.get('path') is not None:
+                selected = at_path(parse_output(text), check['path'])
+                sample = '\n'.join(part['text'] for part in selected) if isinstance(selected, list) and all(isinstance(part, dict) and isinstance(part.get('text'), str) for part in selected) else '\n'.join(texts(selected))
+            result = compare(check['reference'], sample, check.get('method', 'lexical'))
+            threshold = check.get('threshold', .8)
+            return {'type': kind, 'passed': result['score'] >= threshold,
+                    'detail': f'{result["metric"]}: {result["score"]:.4f} / 阈值 {threshold:.4f}', **result}
+        if kind == 'account_warning':
+            value = parse_output(text)
+            if not isinstance(value, dict) or value.get('account_type') not in {'personal', 'business', 'unknown'}:
+                raise ValueError('缺少有效账号用途分类')
+            for key in ('basis', 'zh', 'en'):
+                parts = value.get(key)
+                if not isinstance(parts, list) or (key == 'basis' and not parts):
+                    raise ValueError(key + '须为数组，分类依据不能为空')
+                if key != 'basis' and bool(parts) != (value['account_type'] == 'personal'):
+                    raise ValueError('仅私人账号生成风险正文；非私人账号正文为空数组')
+                for part in parts:
+                    if not isinstance(part, dict) or not isinstance(part.get('text'), str) or not part['text'].strip():
+                        raise ValueError('正文/依据须有非空text')
+                    ids = part.get('evidence_ids')
+                    if not isinstance(ids, list) or not ids or any(identifier not in check['values'] for identifier in ids):
+                        raise ValueError('正文/依据证据编号为空或越界')
+        elif kind == 'json':
             parse_output(text)
         elif kind in {'contains', 'not_contains'}:
             found = [value for value in check['values'] if value.casefold() in text.casefold()]
@@ -311,6 +357,11 @@ def render_report(report):
     def escape(value):
         return html.escape(str(value))
     cards = []
+    if report.get('optimization'):
+        value = report['optimization']
+        cards.append('<section><h2>自动改写 · 通用性仍需独立材料验证</h2><pre>' + escape(json.dumps({
+            'calls_used': value['calls_used'], 'stage': value['stage'], 'generalization': value['generalization'],
+            'best': value['best'], 'rounds': value['rounds'], 'stop_reason': value.get('stop_reason')}, ensure_ascii=False, indent=2)) + '</pre></section>')
     for row in report['rows']:
         cards.append('<section><h2>' + escape(row['prompt_name']) + ' · ' + escape(row['case_id']) + '</h2>'
                      + '<p>' + escape(row['status']) + ' · ' + escape(row.get('elapsed_seconds', '')) + '秒 · 语义待人工复核</p>'
@@ -433,7 +484,7 @@ class LabState:
         self.active = None
         self.events = {}
 
-    def start(self, suite):
+    def start(self, suite, optimization=None, prompt_config=None):
         with self.lock:
             if self.active is not None:
                 raise RuntimeError('已有测试正在运行，请等待或停止后续请求')
@@ -442,7 +493,11 @@ class LabState:
             event = self.events[run_id] = threading.Event()
         def worker():
             try:
-                run_suite(suite, self.output, self.client, event, run_id=run_id)
+                if optimization is None:
+                    run_suite(suite, self.output, self.client, event, run_id=run_id)
+                else:
+                    from prompt_optimizer import optimize_suite
+                    optimize_suite(suite, optimization, self.output, self.client, sys.modules[__name__], event, run_id=run_id, config=prompt_config)
             finally:
                 with self.lock:
                     self.active = None
@@ -494,8 +549,19 @@ class LabHandler(BaseHTTPRequestHandler):
                                'active': self.server.lab.active, 'metadata': metadata})
                 except Exception as error:
                     self.send({'ready': False, 'model': self.server.lab.client.model, 'reason': str(error), 'active': self.server.lab.active})
+            elif re.fullmatch(r'/api/drafts/[a-f0-9]{32}', path):
+                draft_id = path.rsplit('/', 1)[1]
+                self.send(prompts.review_defaults(load_json(self.server.lab.output.parent / 'drafts' / draft_id / 'draft.json')))
+            elif path in {'/api/prompts', '/api/prompts/history'}:
+                import prompt_store
+                self.send(prompt_store.api_get(path))
+            elif path == '/api/prompt-lab-config':
+                config = prompts.lab_config()
+                self.send({'prompts': config, 'sha256': digest(json.dumps(config, sort_keys=True, ensure_ascii=False).encode())})
             elif path == '/api/example':
-                self.send(json.loads(Path(__file__).with_name('data').joinpath('prompt-lab-example.json').read_text(encoding='utf-8')))
+                example = load_json(Path(__file__).with_name('data').joinpath('prompt-lab-example.json'))
+                self.send({'prompts': [{'name': 'anti-fraud-general', 'system': prompts.lab_config()['system']}],
+                           'cases': example['cases'], 'settings': example.get('settings', DEFAULTS)})
             elif path == '/api/runs':
                 self.send([load_json(file)['run_id'] for file in sorted(self.server.lab.output.glob('*/report.json'), key=lambda file: file.stat().st_mtime, reverse=True)[:50]])
             elif path.startswith('/api/runs/'):
@@ -535,8 +601,21 @@ class LabHandler(BaseHTTPRequestHandler):
                 raise ValueError('请求须为JSON，最多64MiB')
             body = parse_output(self.rfile.read(length))
             path = urlsplit(self.path).path
-            if path == '/api/runs':
+            if path == '/api/optimize':
+                from prompt_optimizer import validate_options
+                suite = validate_suite(body['suite'])
+                config = prompts.lab_config()
+                check_default_prompt(suite, config)
+                options = validate_options(suite, body.get('optimization', {}), config)
+                run_id = self.server.lab.start(suite, options, config)
+                self.send({'run_id': run_id}, 202)
+            elif path.startswith('/api/prompts/'):
+                import prompt_store
+                result = prompt_store.api_post(path, body)
+                self.send(result if result is not None else {'error': '接口不存在'}, 200 if result is not None else 404)
+            elif path == '/api/runs':
                 suite = validate_suite(body)
+                check_default_prompt(suite, prompts.lab_config())
                 run_id = self.server.lab.start(suite)
                 self.send({'run_id': run_id}, 202)
             elif path.startswith('/api/runs/'):
@@ -572,26 +651,44 @@ class LabHandler(BaseHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
-    for name in ('run', 'serve'):
+    for name in ('run', 'optimize', 'serve'):
         command = sub.add_parser(name)
         command.add_argument('--endpoint', default=DEFAULT_ENDPOINT)
         command.add_argument('--model', default=DEFAULT_MODEL)
         command.add_argument('--output', type=Path, default=DEFAULT_OUTPUT)
-        if name == 'run':
+        if name in {'run', 'optimize'}:
             command.add_argument('--suite', type=Path, required=True)
+            if name == 'optimize':
+                command.add_argument('--rounds', type=int, default=3)
+                command.add_argument('--budget', type=int, default=30)
         else:
             command.add_argument('--port', type=int, default=8016)
     args = parser.parse_args()
     local_endpoint(args.endpoint)
-    if args.command == 'run':
+    if args.command in {'run', 'optimize'}:
         try:
-            suite = validate_suite(parse_output(args.suite.read_text(encoding='utf-8')), args.suite.parent, allow_paths=True)
+            payload = parse_output(args.suite.read_text(encoding='utf-8'))
+            if isinstance(payload, dict) and 'suite' in payload:
+                payload = prompts.review_defaults(payload)
+                raw_suite = payload['suite']
+            else:
+                raw_suite = payload
+            suite = validate_suite(raw_suite, args.suite.parent, allow_paths=True)
         except (OSError, ValueError, TypeError) as error:
             parser.error(str(error))
-        report = run_suite(suite, args.output, ModelClient(args.endpoint, args.model))
+        client = ModelClient(args.endpoint, args.model)
+        if args.command == 'optimize':
+            from prompt_optimizer import optimize_suite
+            try:
+                report = optimize_suite(suite, {**payload.get('optimization', {}),
+                                        'max_rounds': args.rounds, 'budget': args.budget}, args.output, client, sys.modules[__name__])
+            except ValueError as error:
+                parser.error(str(error))
+        else:
+            report = run_suite(suite, args.output, client)
         print(json.dumps({'run_id': report['run_id'], 'status': report['status'], 'summary': report['summary'],
                           'report': str(args.output / report['run_id'] / 'report.json')}, ensure_ascii=False))
-        return int(report['status'] != 'completed' or any(row['status'] in {'failed', 'error'} for row in report['rows']))
+        return int(report['status'] != 'completed' or (args.command == 'run' and any(row['status'] in {'failed', 'error'} for row in report['rows'])))
     server = ThreadingHTTPServer(('127.0.0.1', args.port), LabHandler)
     server.lab = LabState(args.endpoint, args.model, args.output)
     print(f'Prompt Lab http://127.0.0.1:{args.port}', flush=True)

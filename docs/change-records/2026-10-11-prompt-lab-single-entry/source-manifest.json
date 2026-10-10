@@ -1,0 +1,24 @@
+{
+  "files": {
+    ".gitignore": "58214f7f5a3c82c13c7c1f653bd73613332764da3de0a4cf5dd77536e07cdf25",
+    "Prompt-Lab.code-workspace": "4419e71e623880c0c59ca7c10deef3a8d26faee4ca867c6caf930e9d31468b69",
+    "collector/eval/prompt_lab.py": "72b373acbf8b3357431731885127c81a296069465e8735dc263b78a244536e36",
+    "collector/eval/prompt_lab.html": "be92b3ecdc3deead90f68418c6955e91603f99c545c61aff81423797a0a0e92b",
+    "collector/eval/prompt_optimizer.py": "ee353a96a761ab6f0520f40c94755a257ec3e9cc88ffcfe0eb52dc7d098f4a97",
+    "collector/eval/prompt_similarity.py": "1c14db6e1c7e3cd8204074d899c344ec48880d461287dbe7dcd3e21d74f73546",
+    "collector/eval/prompts.py": "64718f528a739b2d0556e8ccb0fb735cb9474f9abc4dca4618d64b1b91cead0c",
+    "collector/eval/prompts.json": "d665d6679a0bc1855895ed623b651429ea8953816cb9ba688cdb208d7577f0fa",
+    "collector/eval/prompt_store.py": "794f62e774a1a074d9ca025203bb081ef1a650327d09d349e988f88d64ae72cd",
+    "collector/eval/prepare_prompt_review.py": "e3f290b6f611eab59410407a5a4ebbd15df33d46e248c454644809af246da78c",
+    "collector/eval/data/prompt-lab-example.json": "47e8a75a32aaaac274b53904d355eef63fe6c7c5624c348724a01962fc817ee2",
+    "tests/test_prompt_lab.py": "b30befde647559f97aceda53ff409f5d5768e1f8ca127a7e11fd3cca931b1a61",
+    "tests/test_prompt_optimizer.py": "c5fadaca261ca1c623f50351d3d3fcdb6f84722e85406798238502f35e9fa0b2",
+    "tests/test_prompt_review.py": "1138cf788a9571bc6364822b2363947f2bde919c349115c0cd2ea7faa071d58b",
+    "tests/test_prompt_config.py": "e5fb4a9852c55c3264b17f3f2d6ac92a97ea2b3e55121a1d74adcdbca6f4fe3c",
+    "tests/test_prompt_store.py": "57193ae58d9a909f3defa06cd3522cc059c463988cdf4f324f830f7a7ffb069a",
+    "docs/guides/PROMPT-LAB.md": "d057cd3c4f422a5573c33650e32739e78e835274e346718e7698cf6fc44fd972",
+    "docs/specs/prompt-lab-single-entry.md": "b2b78a3ac28cdc9ce28810f370b56801bbaa17ac354d76267dd9dbcd9d587aee"
+  },
+  "model_generation_calls": 0,
+  "model_semantics_verified": false
+}
