@@ -1,0 +1,23 @@
+{
+  "draft_id": "1092de5f81364725b9edd9d62d782994",
+  "source_job": "c14cd9d5ff2348088f030cdecae25121",
+  "summary": {
+    "raw_text_items": 53,
+    "clean_text_items": 28,
+    "image_entries": 18,
+    "video_entries": 4,
+    "ready_images": 18,
+    "ready_videos": 2,
+    "pending_media": 2
+  },
+  "ready_cases": 21,
+  "request_budget": 100,
+  "source_sha256": "babe9844119de3d6a886d03ee61d3408d11f90873043b6ba31c685fff43d50d0",
+  "source_unchanged": true,
+  "prompt_config_sha256": "de43aed2d452fcb14b351baf2cc47216d5f8b12c784adb5733c936cfb68c4479",
+  "model_calls": 0,
+  "asr_calls": 0,
+  "pending_media_not_sent": true,
+  "time_observations_preserved": 1,
+  "visible_translation_marked": true
+}

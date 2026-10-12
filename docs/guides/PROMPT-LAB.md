@@ -134,3 +134,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/auto-commit-prompt-l
 `-CheckOnly`只审核，不暂存/提交/推送；`-Push`明确启用提交后正常推送origin当前分支。推送失败保留本地提交，报告记录真实状态，不把失败说成没发生提交。每次本地报告在`logs/prompt-lab/git-audit/<id>/report.json`；通过时输出源提交号和`git revert --no-edit <提交号>`回退命令，已推送后回退再普通push，避免强推改写历史。
 
 自动审核是结构、范围、语法、程序测试、已知密钥特征等检查，不是独立人工/Claude审查。按AGENTS.md要求，修改prompts.json时需先在Prompt Lab点击“开始自动改写”，用当前配置完成真实Qwen评测，并在结果页对baseline默认正文留下人工pass；脚本核对配置SHA与已记录报告/复核，缺少则拒绝自动提交。语义正确不能用静态检查代替。自动提交不会安装依赖或主动调用模型；检查所需ruff/Node/PowerShell应已就绪。
+
+## 仅使用本次采集区材料（2026-10-12）
+
+prepare_prompt_review.py只读取指定result.json的text/media；菜单、按钮、翻译控件、页脚、同来源同时间重复及父子段重复不作正文，原话和原日期/来源保留。另一个账号的推荐卡片名称不当本账号简介，其他任务/整页body/旧analysis不混入。机器译文标visible_translation，只作转述，不假称发帖原文；“16年”等时间标签作为time_observations保留，不猜具体日期。
+
+每批共享清洗正文与时间元信息，但媒体只传本批实际下载文件；证据ID也仅限这些实际输入。审核页显示原始条数→有效条数、图片/视频就绪比例和缺文件条目；原始text和过滤审计可展开，原件可下载。链接不等于视频文件，不从URL补出画面或语音。
+
+本轮Ray例采用较新c14采集：53原文字清理为28有效条目，18图片+2视频文件组成21就绪批，另2视频仅链接。旧e873和截图里的其他账号任务不合并。原始素材/新审核包仅在本地logs中，未提交；界面检查通过但没有执行Qwen分析/ASR，等用户审核后点击运行。

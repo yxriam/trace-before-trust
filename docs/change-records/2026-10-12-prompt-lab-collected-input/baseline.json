@@ -1,0 +1,12 @@
+{
+  "head": "6878eb5177b492e8df776224aa5c513a5b987be3",
+  "status": [
+    " M collector/eval/eval_account_scene_cards.py",
+    " M collector/eval/eval_account_scene_sentences.py",
+    " M collector/eval/eval_ray_single_language.py",
+    " M collector/eval/eval_ray_single_paragraph.py",
+    " M scripts/auto-commit-prompt-lab.py",
+    "?? docs/change-records/2026-10-10-prompt-auto-rewrite/",
+    "?? docs/specs/prompt-auto-rewrite.md"
+  ]
+}

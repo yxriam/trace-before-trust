@@ -8,13 +8,114 @@ import hashlib
 import json
 import mimetypes
 import os
+import re
 import subprocess
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 
-ROOT = Path(__file__).resolve().parents[2]
 import prompts
 
+ROOT = Path(__file__).resolve().parents[2]
+
+
+
+# Exact standalone controls only; normal post/comment sentences are not keyword-filtered.
+UI_LINES = {
+    'facebook', '首页', '主页', '菜单', '关于', '简介', '好友', '照片', '图片', '视频',
+    '帖子', '全部', '更多', '展开', '查看全部', '查看所有照片', '查看所有视频', '查看全部帖子',
+    '添加好友', '加好友', '取消请求', '发消息', '筛选帖子', '隐私政策', '服务条款',
+    '广告', '广告偏好', 'ad choices', 'cookie', 'cookies', 'privacy', 'terms', 'more',
+    'home', 'about', 'friends', 'photos', 'videos', 'posts', 'add friend', 'message',
+    '可能认识', 'people you may know', '签到', 'check-ins', '教育经历', '查看更多教育经历',
+    '筛选条件', '照片 查看所有照片', '好友 全部好友', '全部好友', '查看翻译', 'see translation',
+    'see all', 'view all', 'see all photos', 'see all videos', 'log in', 'sign up',
+}
+CONTENT_CONTEXTS = {'post', 'comment', 'caption', 'media_caption', 'description'}
+STRONG_UI_LINES = {'查看翻译', 'see translation', '查看更多评论', 'view more comments', '查看原文', '给翻译评分'}
+
+
+def ui_line(line):
+    normalized = re.sub(r'\s+', ' ', line).strip().casefold()
+    if normalized in UI_LINES:
+        return True
+    parts = re.split(r'\s*[·•|]\s*', normalized)
+    if len(parts) > 1 and all(part in UI_LINES for part in parts):
+        return True
+    return bool(re.fullmatch(r'[0-9,.]+\s*(?:万|亿|k|m)?\s*(?:位(?:共同)?好友|个赞|(?:mutual )?friends?|followers|following)', normalized))
+
+
+def clean_facts(items, source_url=None):
+    facts, excluded, seen = [], [], set()
+    for index, value in enumerate(items, 1):
+        item = dict(value) if isinstance(value, dict) else {'text': str(value)}
+        original = str(item.get('text', '')).strip()
+        identifier = f'E{index}'
+        is_content = str(item.get('context', '')).casefold() in CONTENT_CONTEXTS
+        if source_url and item.get('context') == 'profile_or_page' and item.get('source_url'):
+            source = urlsplit(source_url)
+            candidate = urlsplit(item['source_url'])
+            if (source.netloc, source.path.rstrip('/'), source.query) != (candidate.netloc, candidate.path.rstrip('/'), candidate.query):
+                excluded.append({'id': identifier, 'text': original, 'source_url': item.get('source_url'), 'reason': 'other_profile_interface_label'})
+                continue
+        kept = []
+        removed = []
+        time_label = None
+        for line in original.splitlines():
+            normalized = line.strip().casefold()
+            relative_time = item.get('context') == 'comment' and re.fullmatch(r'[0-9]{1,3}\s*(?:年|周|天|小时|分钟|[ywdh])(?:前)?', normalized)
+            if relative_time:
+                time_label = line.strip()
+            if not normalized or normalized in STRONG_UI_LINES or relative_time or (not is_content and ui_line(line)):
+                removed.append(line)
+                continue
+            cleaned = re.sub(r'(?:\s*[·•|]\s*(?:查看原文|给翻译评分))+\s*$', '', line)
+            cleaned = re.sub(r'((?:…|\.{3}))\s*展开\s*$', r'\1', cleaned)
+            if cleaned.strip():
+                kept.append(cleaned)
+                if re.search(r'[·•|]\s*(?:查看原文|给翻译评分)', line):
+                    item['visible_translation'] = True
+            if cleaned != line:
+                removed.append(line)
+        text = '\n'.join(kept)
+        key = (text, item.get('source_url'), str(item.get('date')), str(item.get('event_date')), item.get('context'))
+        if not text or key in seen:
+            excluded.append({'id': identifier, 'text': original, 'source_url': item.get('source_url'),
+                             'reason': ('time_label_as_metadata' if time_label else 'empty_or_interface_only') if not text else 'same_source_time_duplicate'})
+            continue
+        seen.add(key)
+        if item.get('id') and item['id'] != identifier:
+            item['source_id'] = item['id']
+        item.update(id=identifier, text=text)
+        if time_label:
+            item['visible_time_label'] = time_label
+        facts.append(item)
+        if text != original:
+            excluded.append({'id': identifier, 'text': '\n'.join(removed),
+                             'source_url': item.get('source_url'), 'reason': 'interface_lines_removed'})
+    # The collector sometimes supplies one full node followed by its child text nodes.
+    fragments = set()
+    for position, parent in enumerate(facts):
+        parent_text = re.sub(r'\s+', '', parent['text'])
+        if len(parent_text) < 40:
+            continue
+        assembled = ''
+        children = []
+        for child in facts[position + 1:position + 4]:
+            if any(child.get(key) != parent.get(key) for key in ('source_url', 'date', 'event_date', 'context', 'author', 'reposted')):
+                break
+            assembled += re.sub(r'\s+', '', child['text'])
+            children.append(child)
+            if assembled == parent_text:
+                parent['merged_evidence_ids'] = [child['id'] for child in children]
+                for child in children:
+                    fragments.add(child['id'])
+                    excluded.append({'id': child['id'], 'text': child['text'], 'source_url': child.get('source_url'),
+                                     'reason': 'fragment_already_in_full_text', 'retained_id': parent['id']})
+                break
+            if not parent_text.startswith(assembled):
+                break
+    return [fact for fact in facts if fact['id'] not in fragments], excluded
 
 
 def sha(raw):
@@ -44,8 +145,8 @@ def prepare(source, output, reference=''):
     folder = Path(output) / uuid.uuid4().hex
     folder.mkdir(parents=True, exist_ok=False)
     (folder / 'source-result.json').write_bytes(raw)
-    facts = [{'id': f'E{i}', **fact} if isinstance(fact, dict) else {'id': f'E{i}', 'text': str(fact)} for i, fact in enumerate(crawl.get('text', []), 1)]
-    inventory, assets = [], []
+    facts, excluded_text = clean_facts(crawl.get('text', []), crawl.get('source_url'))
+    inventory, assets, seen_media = [], [], set()
     for index, media in enumerate(crawl.get('media', []), 1):
         item = dict(media)
         item['evidence_id'] = f'M{index}'
@@ -53,7 +154,9 @@ def prepare(source, output, reference=''):
         path = (source.parent / filename).resolve()
         if filename and path.parent != source.parent:
             raise ValueError('媒体路径必须在采集结果同一目录')
-        item['available'] = bool(filename) and path.is_file()
+        item['available'] = bool(filename) and path.is_file() and media.get('status') in {None, 'downloaded'}
+        item['model_input_status'] = 'pending_file'
+        item['model_input_ready'] = False
         if item['available']:
             data = path.read_bytes()
             item['original_sha256'] = sha(data)
@@ -72,25 +175,54 @@ def prepare(source, output, reference=''):
                     item['visual_preparation'] = '全时长缩小至最长边512；模型画面采样1fps；音轨不供Qwen'
                 asset = {'type': media['kind'], 'name': filename, 'data_uri': uri(prepared)}
                 item['model_sha256'] = sha(prepared.read_bytes())
-                assets.append((item['evidence_id'], asset))
+                if item['original_sha256'] not in seen_media:
+                    seen_media.add(item['original_sha256'])
+                    item['model_input_status'] = 'ready'
+                    item['model_input_ready'] = True
+                    assets.append((item['evidence_id'], asset))
+                else:
+                    item['model_input_status'] = 'duplicate_bytes'
         inventory.append(item)
-    ids = [v['id'] for v in facts] + [v['evidence_id'] for v in inventory]
-    material = {'source_url': crawl.get('source_url'), 'title': crawl.get('title'), 'facts': facts,
-                'allowed_evidence_ids': ids, 'media_manifest': [{k: v for k, v in item.items() if k != 'original_data_uri'} for item in inventory],
-                'audio_transcripts': [], 'limitations': ['保持原语言和原文字，不修补未确认内容', '缺失时间不补造', '媒体清单不是媒体内容证据', '无转写音轨未理解', '分批同账号材料不能证明跨账号通用性'],
-                'warnings': crawl.get('warnings', [])}
-    checks = [{'type': 'account_warning', 'values': ids}, {'type': 'quotes', 'sources': [v.get('text', '') for v in facts]}, {'type': 'no_duplicate_paragraphs'}]
-    serialized = json.dumps(material, ensure_ascii=False, indent=2)
-    cases = [{'id': 'text-only', 'input': serialized, 'media': [], 'checks': checks.copy(), 'notes': '同账号纯文字批；安全参考由编辑准备，非模型输出'}]
-    if reference.strip():
-        cases[0]['checks'].append({'type': 'similarity', 'reference': reference, 'path': 'zh', 'threshold': .45, 'method': 'lexical'})
+    time_observations = [{'id': v['id'], 'label': v['text'], 'source_url': v.get('source_url'), 'absolute_date': None}
+                         for v in excluded_text if v['reason'] == 'time_label_as_metadata']
+    fact_ids = [fact['id'] for fact in facts] + [v['id'] for v in time_observations]
+    common = {'source_url': crawl.get('source_url'), 'facts': facts, 'time_observations': time_observations, 'audio_transcripts': [],
+              'limitations': ['仅分析本批facts及实际附带媒体；其他登记链接没有提供文件内容。']}
+    cases = []
+
+    def add_case(name, evidence_id=None, asset=None):
+        ids = fact_ids + ([evidence_id] if evidence_id else [])
+        selected = next((v for v in inventory if v['evidence_id'] == evidence_id), None)
+        fields = ('evidence_id', 'kind', 'source_url', 'date', 'filename', 'has_audio', 'audio_status', 'visual_preparation')
+        manifest = [{k: selected[k] for k in fields if k in selected}] if selected else []
+        material = {**common, 'allowed_evidence_ids': ids, 'media_manifest': manifest}
+        checks = [{'type': 'account_warning', 'values': ids}, {'type': 'no_duplicate_paragraphs'}]
+        if asset is None:
+            checks.append({'type': 'quotes', 'sources': [v['text'] for v in facts if not v.get('visible_translation')] + [v['label'] for v in time_observations]})
+        cases.append({'id': name, 'input': json.dumps(material, ensure_ascii=False, indent=2),
+                      'media': [asset] if asset else [], 'checks': checks,
+                      'notes': '仅本任务清洗正文' + ('与本批真实媒体 ' + evidence_id if evidence_id else '；不含其他媒体')})
+
+    if facts:
+        add_case('text-only')
+        if reference.strip():
+            cases[0]['checks'].append({'type': 'similarity', 'reference': reference, 'path': 'zh', 'threshold': .45, 'method': 'lexical'})
     for evidence_id, asset in assets:
-        cases.append({'id': 'media-' + evidence_id, 'input': serialized, 'media': [asset], 'checks': checks.copy(), 'notes': '同账号媒体批：' + evidence_id + '；不构成独立账号验证'})
+        add_case('media-' + evidence_id, evidence_id, asset)
+    if not cases:
+        raise ValueError('本次没有有效正文或可读取图片/视频；仅链接不能形成模型输入')
+    summary = {'raw_text_items': len(crawl.get('text', [])), 'clean_text_items': len(facts),
+               'image_entries': sum(v.get('kind') == 'image' for v in inventory),
+               'video_entries': sum(v.get('kind') == 'video' for v in inventory),
+               'ready_images': sum(v.get('kind') == 'image' and v['model_input_ready'] for v in inventory),
+               'ready_videos': sum(v.get('kind') == 'video' and v['model_input_ready'] for v in inventory),
+               'pending_media': sum(not v['model_input_ready'] and v['model_input_status'] != 'duplicate_bytes' for v in inventory)}
     draft = {'suite': {'cases': cases,
                       'settings': {'temperature': 0, 'top_p': 1, 'max_tokens': 2048, 'thinking': False, 'repeat': 1, 'seed': 42}},
              'optimization': {'seed_name': 'anti-fraud-general', 'max_rounds': 3, 'budget': 100, 'target_score': .6, 'min_delta': .01, 'patience': 2, 'validation_ids': []},
              'review': {'source_file': str(source), 'source_sha256': sha(raw), 'facts': facts, 'media': inventory,
-                        'notes': ['完整原采集JSON保存在同目录source-result.json，历史analysis未作为原始事实输入。', '共' + str(len(cases)) + '个分批用例；全部是同一账号，不是独立账号验证。', '参考文字仅用于字面比较，非正确率；语义模型未安装。', '本轮未调用Qwen或ASR，须人工审核后点击开始。']}}
+                        'summary': summary, 'text_filter': excluded_text, 'raw_text': crawl.get('text', []),
+                        'notes': ['正文只来自本次采集text标签，清洗排除项仅作审核；原始JSON完整保留，analysis不作事实。', '共' + str(len(cases)) + '个分批用例；全部是同一账号，不是独立账号验证。', '仅已下载可读取图片/视频入模，其他条目保留来源和缺文件状态；链接不等于已读取画面。', '本轮未调用Qwen或ASR，须人工审核后点击开始。']}}
     (folder / 'draft.json').write_text(json.dumps(draft, ensure_ascii=False, indent=2), encoding='utf-8', newline='\n')
     return folder
 
