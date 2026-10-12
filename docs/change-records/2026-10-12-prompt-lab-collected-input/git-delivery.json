@@ -1,0 +1,9 @@
+{
+  "source_commit": "32124169b20c2f72833191d4592d82c5cc31d7cf",
+  "pushed": false,
+  "rollback_command": "git revert 32124169b20c2f72833191d4592d82c5cc31d7cf",
+  "model_generation_performed": false,
+  "semantic_acceptance_performed": false,
+  "independent_review_performed": false,
+  "private_input_artifacts_committed": false
+}
