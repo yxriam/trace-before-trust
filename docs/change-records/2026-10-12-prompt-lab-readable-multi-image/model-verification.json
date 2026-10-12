@@ -1,0 +1,48 @@
+{
+  "run_id": "2c9f0b27142c4530b998427fc99194ba",
+  "draft_id": "d1e4a94dfdcc4bfeab557861c099c647",
+  "previous_failed_run": "4d1583efdaa943a6b3e26bca4a8f374c",
+  "status": "completed",
+  "generation_calls_total": 3,
+  "proposal_calls": 0,
+  "selection": [
+    {
+      "status": "completed",
+      "selected_ids": [
+        "M8",
+        "M18",
+        "M20",
+        "M21",
+        "M22"
+      ],
+      "elapsed_seconds": 2.968
+    }
+  ],
+  "rows": [
+    {
+      "status": "failed",
+      "finish_reason": "stop",
+      "checks": [
+        {
+          "type": "account_warning",
+          "passed": false,
+          "detail": "basis须为数组，分类依据不能为空"
+        },
+        {
+          "type": "no_duplicate_paragraphs",
+          "passed": true,
+          "detail": "通过"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 206,
+        "prompt_tokens": 6513,
+        "total_tokens": 6719,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "elapsed_seconds": 2.422
+    }
+  ]
+}

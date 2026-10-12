@@ -45,9 +45,9 @@ def get(name, lang=None):
 def lab_config():
     """One authoritative default set, reloaded before a task then frozen."""
     value = get('prompt_lab')
-    required = {'system', 'locked_rules', 'proposer', 'goal'}
+    required = {'system', 'locked_rules', 'proposer', 'goal', 'selector'}
     if not isinstance(value, dict) or set(value) != required:
-        raise ValueError('prompts.json的prompt_lab须包含system、locked_rules、proposer、goal')
+        raise ValueError('prompts.json的prompt_lab须包含system、locked_rules、proposer、goal、selector')
     for key, text in value.items():
         maximum = 8000 if key == 'system' else 4000
         if not isinstance(text, str) or not text.strip() or len(text) > maximum:

@@ -12,11 +12,35 @@ import re
 import subprocess
 import uuid
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import prompts
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def post_key(url):
+    """Explicit post/photo/video identity only; a profile URL is not a post."""
+    parsed = urlsplit(url or '')
+    host = (parsed.hostname or '').removeprefix('www.').removeprefix('m.')
+    if not host:
+        return None
+    query = parse_qs(parsed.query)
+    for key in ('fbid', 'story_fbid'):
+        if query.get(key):
+            return host + '/post:' + query[key][0]
+    match = re.search(r'/(?:posts|videos)/(\d+)', parsed.path)
+    return host + '/post:' + match[1] if match else None
+
+
+def media_post_links(media, facts):
+    key = post_key(media.get('source_url'))
+    same_post = [f['id'] for f in facts if key and post_key(f.get('source_url')) == key]
+    caption_facts, _ = clean_facts([{'text': media.get('caption', ''), 'context': 'caption'}])
+    caption = caption_facts[0]['text'] if caption_facts else ''
+    in_caption = [f['id'] for f in facts if len(f['text']) >= 20 and f['text'] in caption]
+    return {'post_key': key, 'caption': caption, 'related_fact_ids': list(dict.fromkeys(same_post + in_caption)),
+            'link_status': 'explicit_post_source' if same_post else 'caption_overlap' if in_caption else 'unknown'}
 
 
 
@@ -150,6 +174,7 @@ def prepare(source, output, reference=''):
     for index, media in enumerate(crawl.get('media', []), 1):
         item = dict(media)
         item['evidence_id'] = f'M{index}'
+        item.update(media_post_links(media, facts))
         filename = media.get('filename', '')
         path = (source.parent / filename).resolve()
         if filename and path.parent != source.parent:
@@ -173,7 +198,7 @@ def prepare(source, output, reference=''):
                     prepared = folder / filename
                     ffmpeg_tool('ffmpeg', ['-v', 'error', '-i', tool_path(path), '-vf', 'scale=512:512:force_original_aspect_ratio=decrease:force_divisible_by=2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-an', tool_path(prepared)])
                     item['visual_preparation'] = '全时长缩小至最长边512；模型画面采样1fps；音轨不供Qwen'
-                asset = {'type': media['kind'], 'name': filename, 'data_uri': uri(prepared)}
+                asset = {'type': media['kind'], 'name': filename, 'data_uri': uri(prepared), 'evidence_id': item['evidence_id']}
                 item['model_sha256'] = sha(prepared.read_bytes())
                 if item['original_sha256'] not in seen_media:
                     seen_media.add(item['original_sha256'])
@@ -190,25 +215,33 @@ def prepare(source, output, reference=''):
               'limitations': ['仅分析本批facts及实际附带媒体；其他登记链接没有提供文件内容。']}
     cases = []
 
-    def add_case(name, evidence_id=None, asset=None):
-        ids = fact_ids + ([evidence_id] if evidence_id else [])
-        selected = next((v for v in inventory if v['evidence_id'] == evidence_id), None)
-        fields = ('evidence_id', 'kind', 'source_url', 'date', 'filename', 'has_audio', 'audio_status', 'visual_preparation')
-        manifest = [{k: selected[k] for k in fields if k in selected}] if selected else []
+    def add_case(name, batch=None, select_images=0, optional_video=False):
+        batch = batch or []
+        media_ids = [identifier for identifier, _ in batch]
+        ids = fact_ids + media_ids
+        selected = [v for v in inventory if v['evidence_id'] in media_ids]
+        fields = ('evidence_id', 'kind', 'source_url', 'date', 'filename', 'has_audio', 'audio_status', 'visual_preparation',
+                  'post_key', 'caption', 'related_fact_ids', 'link_status')
+        manifest = [{k: item[k] for k in fields if k in item} for item in selected]
         material = {**common, 'allowed_evidence_ids': ids, 'media_manifest': manifest}
         checks = [{'type': 'account_warning', 'values': ids}, {'type': 'no_duplicate_paragraphs'}]
-        if asset is None:
+        if not batch:
             checks.append({'type': 'quotes', 'sources': [v['text'] for v in facts if not v.get('visible_translation')] + [v['label'] for v in time_observations]})
         cases.append({'id': name, 'input': json.dumps(material, ensure_ascii=False, indent=2),
-                      'media': [asset] if asset else [], 'checks': checks,
-                      'notes': '仅本任务清洗正文' + ('与本批真实媒体 ' + evidence_id if evidence_id else '；不含其他媒体')})
+                      'media': [asset for _, asset in batch], 'checks': checks, 'select_images': select_images,
+                      'optional_video': optional_video,
+                      'notes': '仅本任务清洗正文' + ('；运行时模型从候选帖子选5/6图，再一次分析' if select_images else '；视频可选' if optional_video else '；不含其他媒体')})
 
     if facts:
         add_case('text-only')
         if reference.strip():
             cases[0]['checks'].append({'type': 'similarity', 'reference': reference, 'path': 'zh', 'threshold': .45, 'method': 'lexical'})
+    pictures = [(i, a) for i, a in assets if a['type'] == 'image']
+    if pictures:
+        add_case('selected-posts', pictures, select_images=6)
     for evidence_id, asset in assets:
-        add_case('media-' + evidence_id, evidence_id, asset)
+        if asset['type'] == 'video':
+            add_case('media-' + evidence_id, [(evidence_id, asset)], optional_video=True)
     if not cases:
         raise ValueError('本次没有有效正文或可读取图片/视频；仅链接不能形成模型输入')
     summary = {'raw_text_items': len(crawl.get('text', [])), 'clean_text_items': len(facts),
@@ -218,11 +251,11 @@ def prepare(source, output, reference=''):
                'ready_videos': sum(v.get('kind') == 'video' and v['model_input_ready'] for v in inventory),
                'pending_media': sum(not v['model_input_ready'] and v['model_input_status'] != 'duplicate_bytes' for v in inventory)}
     draft = {'suite': {'cases': cases,
-                      'settings': {'temperature': 0, 'top_p': 1, 'max_tokens': 2048, 'thinking': False, 'repeat': 1, 'seed': 42}},
+                      'settings': {'temperature': 0, 'top_p': 1, 'max_tokens': -1, 'thinking': False, 'repeat': 1, 'seed': 42}},
              'optimization': {'seed_name': 'anti-fraud-general', 'max_rounds': 3, 'budget': 100, 'target_score': .6, 'min_delta': .01, 'patience': 2, 'validation_ids': []},
              'review': {'source_file': str(source), 'source_sha256': sha(raw), 'facts': facts, 'media': inventory,
                         'summary': summary, 'text_filter': excluded_text, 'raw_text': crawl.get('text', []),
-                        'notes': ['正文只来自本次采集text标签，清洗排除项仅作审核；原始JSON完整保留，analysis不作事实。', '共' + str(len(cases)) + '个分批用例；全部是同一账号，不是独立账号验证。', '仅已下载可读取图片/视频入模，其他条目保留来源和缺文件状态；链接不等于已读取画面。', '本轮未调用Qwen或ASR，须人工审核后点击开始。']}}
+                        'notes': ['正文只来自本次采集text标签，清洗排除项仅作审核；原始JSON完整保留，analysis不作事实。', '运行后由Qwen根据帖子文字及来源从' + str(len(pictures)) + '张候选图中选最多6张，一次读取这些图片；关联未知不猜配对。视频默认不参与，可选择启用。', '全部是同一账号，不是独立账号验证；选图固定后才比较提示词。', '仅已下载可读取图片/视频入模，其他条目保留来源和缺文件状态；链接不等于已读取画面。', '本轮未调用Qwen或ASR，须人工审核后点击开始。']}}
     (folder / 'draft.json').write_text(json.dumps(draft, ensure_ascii=False, indent=2), encoding='utf-8', newline='\n')
     return folder
 

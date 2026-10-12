@@ -5,6 +5,7 @@ No production prompts are modified and no model response is prewritten.
 """
 import argparse
 import base64
+import copy
 import hashlib
 import html
 import json
@@ -30,7 +31,7 @@ DEFAULT_ENDPOINT = 'http://127.0.0.1:8015'
 DEFAULT_MODEL = 'qwen3.5-2b-prompt-lab'
 MAX_BODY = 64 * 1024 * 1024
 CHECKS = {'json', 'contains', 'not_contains', 'regex', 'json_equals', 'allowed_ids', 'quotes', 'no_duplicate_paragraphs', 'similarity', 'account_warning'}
-DEFAULTS = {'temperature': 0, 'top_p': 1, 'max_tokens': 512, 'thinking': False, 'repeat': 1, 'seed': 42}
+DEFAULTS = {'temperature': 0, 'top_p': 1, 'max_tokens': -1, 'thinking': False, 'repeat': 1, 'seed': 42}
 REPORT_IO = threading.RLock()
 
 
@@ -93,7 +94,7 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class ModelClient:
-    def __init__(self, endpoint=DEFAULT_ENDPOINT, model=DEFAULT_MODEL, timeout=120):
+    def __init__(self, endpoint=DEFAULT_ENDPOINT, model=DEFAULT_MODEL, timeout=600):
         self.endpoint = local_endpoint(endpoint)
         self.model = model
         self.timeout = timeout
@@ -120,6 +121,8 @@ class ModelClient:
     def generate(self, system, case, settings):
         content = [{'type': 'text', 'text': case['input']}]
         for asset in case.get('media', []):
+            if asset.get('evidence_id'):
+                content.append({'type': 'text', 'text': '以下媒体编号：' + asset['evidence_id']})
             if asset['type'] == 'image':
                 content.append({'type': 'image_url', 'image_url': {'url': asset['data_uri']}})
             else:
@@ -211,20 +214,37 @@ def validate_suite(suite, base=None, allow_paths=False):
                 raise ValueError('媒体base64无效') from error
             if not raw or len(raw) > 24 * 1024 * 1024:
                 raise ValueError('媒体为空或超过24MiB')
-            assets.append({'type': asset['type'], 'data_uri': uri,
-                           'sha256': digest(raw), 'bytes': len(raw), 'name': asset.get('name', asset.get('path', 'uploaded'))})
-        if len(assets) > 8:
-            raise ValueError('每例最多8个媒体')
+            cleaned = {'type': asset['type'], 'data_uri': uri,
+                       'sha256': digest(raw), 'bytes': len(raw), 'name': asset.get('name', asset.get('path', 'uploaded'))}
+            if 'evidence_id' in asset:
+                if not isinstance(asset['evidence_id'], str) or not re.fullmatch(r'M[1-9]\d*', asset['evidence_id']):
+                    raise ValueError('媒体证据编号无效')
+                cleaned['evidence_id'] = asset['evidence_id']
+            assets.append(cleaned)
+        selection = case.get('select_images', 0)
+        if type(selection) is not int or selection not in {0, 5, 6}:
+            raise ValueError('select_images只支持5或6；0表示无需选择')
+        if len(assets) > (64 if selection else 8):
+            raise ValueError('媒体候选池最多64项；实际每批最多8项')
+        if selection:
+            material = parse_output(case['input'])
+            media_ids = [a.get('evidence_id') for a in assets]
+            manifest_ids = [m.get('evidence_id') for m in material.get('media_manifest', [])]
+            if any(a['type'] != 'image' for a in assets) or not assets or None in media_ids or len(set(media_ids)) != len(media_ids) or media_ids != manifest_ids:
+                raise ValueError('选图候选必须为编号唯一且与清单顺序对应的图片')
         clean_cases.append({'id': case['id'], 'input': case['input'], 'checks': checks,
-                            'notes': str(case.get('notes', '')), 'media': assets})
+                            'notes': str(case.get('notes', '')), 'media': assets,
+                            'select_images': selection, 'optional_video': bool(case.get('optional_video', False))})
     if len(set(names)) != len(names) or len(set(ids)) != len(ids):
         raise ValueError('提示词name与用例id必须各自唯一')
     settings = {**DEFAULTS, **suite.get('settings', {})}
     if set(settings) - set(DEFAULTS):
         raise ValueError('未知采样参数')
-    for key, low, high in [('repeat', 1, 5), ('max_tokens', 1, 4096), ('seed', 0, 2147483642)]:
+    for key, low, high in [('repeat', 1, 5), ('seed', 0, 2147483642)]:
         if type(settings[key]) is not int or not low <= settings[key] <= high:
             raise ValueError(key + '超出范围')
+    if type(settings['max_tokens']) is not int or settings['max_tokens'] != -1 and not 1 <= settings['max_tokens'] <= 32768:
+        raise ValueError('max_tokens须为-1（最长）或1至32768')
     if type(settings['thinking']) is not bool:
         raise ValueError('thinking必须是布尔值')
     if type(settings['temperature']) not in (int, float) or not 0 <= settings['temperature'] <= 2:
@@ -240,6 +260,65 @@ def check_default_prompt(suite, config):
     for prompt in suite['prompts']:
         if prompt['name'] == 'anti-fraud-general' and prompt['system'] != config['system']:
             raise ValueError('默认提示词已变化，请刷新prompts.json配置后再运行')
+
+
+def select_suite_media(suite, client, config, cancel, records):
+    """Select once from post metadata, then freeze actual media for comparison."""
+    updates = []
+    for original in suite['cases']:
+        case = copy.deepcopy(original)
+        limit = case.get('select_images', 0)
+        if not limit:
+            continue
+        if cancel.is_set():
+            raise RuntimeError('用户停止，未开始选图')
+        material = parse_output(case['input'])
+        amount = min(limit, len(case['media']))
+        minimum = min(5, amount)
+        selection_input = json.dumps({'facts': material['facts'], 'candidates': material['media_manifest'],
+                                      'count_min': minimum, 'count_max': amount}, ensure_ascii=False)
+        record = {'case_id': case['id'], 'input': selection_input, 'system': config['selector'],
+                  'status': 'running', 'selected_ids': []}
+        records.append(record)
+        started = time.monotonic()
+        try:
+            response = client.generate(config['selector'], {'input': selection_input, 'media': []},
+                                       {**suite['settings'], 'max_tokens': -1, 'thinking': False})
+            record['raw_response'] = response
+            choice = response['choices'][0]
+            if choice.get('finish_reason') != 'stop':
+                raise ValueError('选图输出未正常结束')
+            selected = parse_output(choice['message']['content'])
+            ids = selected.get('image_ids')
+            allowed = {a['evidence_id']: a for a in case['media']}
+            if not isinstance(ids, list) or not minimum <= len(ids) <= amount or any(not isinstance(i, str) or i not in allowed for i in ids) or len(set(ids)) != len(ids):
+                raise ValueError('选图编号数量、唯一性或范围不符；不自动补选')
+            if not isinstance(selected.get('reason'), str) or not selected['reason'].strip():
+                raise ValueError('选图缺少修改理由')
+            if cancel.is_set():
+                raise RuntimeError('用户停止，选图后未分析')
+            manifests = {m['evidence_id']: m for m in material['media_manifest']}
+            fact_ids = [v['id'] for v in material['facts']] + [v['id'] for v in material.get('time_observations', [])]
+            transcript_ids = [v['evidence_id'] for v in material.get('audio_transcripts', [])]
+            material['allowed_evidence_ids'] = list(dict.fromkeys(fact_ids + transcript_ids + ids))
+            material['media_manifest'] = [manifests[i] for i in ids]
+            case['media'] = [allowed[i] for i in ids]
+            case['input'] = json.dumps(material, ensure_ascii=False, indent=2)
+            case['select_images'] = 0
+            for check in case['checks']:
+                if check['type'] == 'account_warning':
+                    check['values'] = material['allowed_evidence_ids']
+            record.update(status='completed', selected_ids=ids, reason=selected['reason'])
+            updates.append((original, case))
+        except Exception as error:
+            record.update(status='error', error=str(error))
+            raise
+        finally:
+            record['elapsed_seconds'] = round(time.monotonic() - started, 3)
+    for original, selected in updates:
+        original.clear()
+        original.update(selected)
+    return suite
 
 
 def texts(value):
@@ -353,22 +432,45 @@ def summarize(report):
     report['summary'] = summary
 
 
+def readable_output(text):
+    """Display model prose only; the unmodified payload remains in raw details."""
+    try:
+        value = parse_output(text)
+    except (ValueError, TypeError):
+        return [('正文', text)] if text and not text.lstrip().startswith(('{', '[', '```')) else [('输出说明', '输出格式未通过，展开全部JSON查看原始回答。')]
+    if isinstance(value, dict):
+        result = []
+        for key, label in [('basis', '分类依据'), ('zh', '中文结果'), ('en', 'English'), ('reason', '修改原因')]:
+            item = value.get(key)
+            if isinstance(item, str):
+                result.append((label, item))
+            elif isinstance(item, list):
+                result.extend((label, part['text'] if isinstance(part, dict) and isinstance(part.get('text'), str) else part)
+                              for part in item if isinstance(part, str) or isinstance(part, dict) and isinstance(part.get('text'), str))
+        return result or [('输出说明', '模型未返回可展示正文，展开全部JSON查看原始回答。')]
+    return [('正文', value)] if isinstance(value, str) else [('输出说明', '模型未返回可展示正文，展开全部JSON查看原始回答。')]
+
+
 def render_report(report):
     def escape(value):
         return html.escape(str(value))
     cards = []
     if report.get('optimization'):
         value = report['optimization']
-        cards.append('<section><h2>自动改写 · 通用性仍需独立材料验证</h2><pre>' + escape(json.dumps({
-            'calls_used': value['calls_used'], 'stage': value['stage'], 'generalization': value['generalization'],
-            'best': value['best'], 'rounds': value['rounds'], 'stop_reason': value.get('stop_reason')}, ensure_ascii=False, indent=2)) + '</pre></section>')
+        rounds = ''.join('<p>第' + str(r['round']) + '轮：' + escape(r.get('decision', '正在改写')) + '</p><p>'
+                         + escape(r.get('candidate', {}).get('reason', '')) + '</p>' for r in value['rounds'])
+        cards.append('<section><h2>自动改写</h2>' + rounds + '<p>' + escape(value.get('stop_reason', '')) + '</p></section>')
+    for selection in report.get('media_selection', []):
+        cards.append('<section><h2>图片选择原因</h2><p>' + escape(selection.get('reason', selection.get('error', '正在选择')))
+                     + '</p><p>选中：' + escape(', '.join(selection['selected_ids'])) + '</p></section>')
     for row in report['rows']:
         cards.append('<section><h2>' + escape(row['prompt_name']) + ' · ' + escape(row['case_id']) + '</h2>'
                      + '<p>' + escape(row['status']) + ' · ' + escape(row.get('elapsed_seconds', '')) + '秒 · 语义待人工复核</p>'
-                     + '<details><summary>输入与提示词</summary><pre>' + escape(row['system']) + '\n\n' + escape(row['input']) + '</pre></details>'
-                     + '<pre>' + escape(row.get('text', row.get('error', '尚未运行'))) + '</pre>'
-                     + '<pre>' + escape(json.dumps(row.get('checks', []), ensure_ascii=False, indent=2)) + '</pre></section>')
-    return '<!doctype html><html lang="zh"><meta charset="utf-8"><title>Prompt Lab报告</title><style>body{max-width:1100px;margin:30px auto;font:16px system-ui;background:#f4f6fa}section{background:white;padding:20px;margin:16px 0;border-radius:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere}h1{font-size:26px}</style><h1>Prompt Lab · ' + escape(report['status']) + '</h1><p>客观检查通过率不等于语义质量；原始响应保留在JSON报告。</p><pre>' + escape(json.dumps(report['summary'], ensure_ascii=False, indent=2)) + '</pre>' + ''.join(cards) + '</html>'
+                     + ''.join('<h3>' + escape(label) + '</h3><p>' + escape(text) + '</p>' for label, text in readable_output(row.get('text', row.get('error', '尚未运行'))))
+                     + '<details><summary>查看全部JSON：输入、输出与检查</summary><pre>' + escape(json.dumps(row, ensure_ascii=False, indent=2)) + '</pre></details></section>')
+    summary = ''.join('<p>' + escape(s['prompt_name']) + '：完成 ' + str(s['completed']) + '/' + str(s['planned']) + '，检查通过 ' + str(s['passed']) + ' 项。</p>' for s in report['summary'])
+    raw = '<details><summary>查看全部JSON报告</summary><pre>' + escape(json.dumps(report, ensure_ascii=False, indent=2)) + '</pre></details>'
+    return '<!doctype html><html lang="zh"><meta charset="utf-8"><title>Prompt Lab报告</title><style>body{max-width:1100px;margin:30px auto;font:16px system-ui;background:#f4f6fa}section{background:white;padding:20px;margin:16px 0;border-radius:12px}p,pre{white-space:pre-wrap;overflow-wrap:anywhere}h1{font-size:26px}</style><h1>Prompt Lab · ' + escape(report['status']) + '</h1><p>客观检查通过率不等于语义质量。</p>' + summary + ''.join(cards) + raw + '</html>'
 
 
 def process_identity(pid):
@@ -405,6 +507,7 @@ def process_identity(pid):
 
 
 def run_suite(suite, output_root=DEFAULT_OUTPUT, client=None, cancel=None, progress=None, run_id=None):
+    suite = copy.deepcopy(suite)
     client = client or ModelClient()
     cancel = cancel or threading.Event()
     run_id = run_id or uuid.uuid4().hex
@@ -425,7 +528,7 @@ def run_suite(suite, output_root=DEFAULT_OUTPUT, client=None, cancel=None, progr
     report = {'run_id': run_id, 'created_at': stamp(), 'status': 'running', 'runner': process_identity(os.getpid()),
               'model_selected': client.model, 'endpoint': client.endpoint, 'settings': suite['settings'],
               'installation_manifest': getattr(client, 'installation_manifest', None),
-              'prompts': suite['prompts'], 'rows': rows,
+              'prompts': suite['prompts'], 'rows': rows, 'media_selection': [],
               'metric_note': '客观检查通过率；语义未由模型自评，需人工复核。'}
     def persist():
         summarize(report)
@@ -436,6 +539,12 @@ def run_suite(suite, output_root=DEFAULT_OUTPUT, client=None, cancel=None, progr
     persist()
     try:
         report['server_metadata'] = client.metadata()
+        select_suite_media(suite, client, prompts.lab_config(), cancel, report['media_selection'])
+        for row, _, case, _ in work:
+            row['input'] = case['input']
+            row['assertions'] = case['checks']
+            row['media'] = [{key: value for key, value in asset.items() if key != 'data_uri'} for asset in case['media']]
+        persist()
         for row, prompt, case, repeat in work:
             if cancel.is_set():
                 break

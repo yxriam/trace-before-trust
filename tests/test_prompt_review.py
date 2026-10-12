@@ -88,7 +88,7 @@ class ReviewTests(unittest.TestCase):
                      {'kind': 'image', 'filename': 'b.jpg', 'status': 'downloaded'}, {'kind': 'video', 'status': 'link_only', 'source_url': 'https://example.invalid/video'}]}
             source.write_text(json.dumps(data), encoding='utf-8')
             draft = json.loads((review.prepare(source, root / 'drafts') / 'draft.json').read_text(encoding='utf-8'))
-            self.assertEqual(len(draft['suite']['cases']), 3)
+            self.assertEqual(len(draft['suite']['cases']), 2)
             for case in draft['suite']['cases']:
                 material = json.loads(case['input'])
                 self.assertNotIn('UNWANTED WHOLE PAGE', case['input'])
@@ -98,8 +98,9 @@ class ReviewTests(unittest.TestCase):
             first = json.loads(draft['suite']['cases'][0]['input'])
             self.assertEqual(first['allowed_evidence_ids'], ['E2'])
             self.assertEqual(first['media_manifest'], [])
-            self.assertEqual(json.loads(draft['suite']['cases'][1]['input'])['allowed_evidence_ids'], ['E2', 'M1'])
-            self.assertEqual(json.loads(draft['suite']['cases'][2]['input'])['allowed_evidence_ids'], ['E2', 'M2'])
+            self.assertEqual(json.loads(draft['suite']['cases'][1]['input'])['allowed_evidence_ids'], ['E2', 'M1', 'M2'])
+            self.assertEqual(len(draft['suite']['cases'][1]['media']), 2)
+            self.assertEqual(draft['suite']['cases'][1]['select_images'], 6)
             self.assertEqual(draft['review']['summary']['pending_media'], 1)
 
     def test_post_controls_removed_but_translation_and_truncated_text_retained(self):

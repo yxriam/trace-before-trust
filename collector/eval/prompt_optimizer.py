@@ -57,7 +57,7 @@ def validate_options(suite, options, config=None):
         raise ValueError('至少需要一条训练用例')
     if any(not case['checks'] for case in suite['cases']):
         raise ValueError('自动改写需要每条用例设置检查或参考相似度')
-    if result['budget'] < len(suite['cases']) * suite['settings']['repeat']:
+    if result['budget'] < len(suite['cases']) * suite['settings']['repeat'] + sum(bool(c.get('select_images')) for c in suite['cases']):
         raise ValueError('预算不足以完成初始基线评测')
     seed = next(item for item in suite['prompts'] if item['name'] == result['seed_name'])
     failures = leak_reasons(compose(result['locked_rules'], seed['system']), suite)
@@ -188,7 +188,8 @@ def optimize_suite(suite, options, output_root, client, api, cancel=None, run_id
               'runner': api.process_identity(os.getpid()), 'model_selected': client.model,
               'endpoint': client.endpoint, 'installation_manifest': getattr(client, 'installation_manifest', None), 'settings': suite['settings'], 'prompts': [], 'rows': [],
               'metric_note': '固定检查/相似度的优化信号；不等于事实正确或通用性已验证。',
-              'optimization': {'options': options, 'prompt_config_sha256': hashlib.sha256(json.dumps(config,sort_keys=True,ensure_ascii=False).encode()).hexdigest(), 'frozen_suite_sha256': frozen, 'calls_used': 0,
+              'media_selection': [],
+              'optimization': {'options': options, 'prompt_config_sha256': hashlib.sha256(json.dumps(config,sort_keys=True,ensure_ascii=False).encode()).hexdigest(), 'requested_suite_sha256': frozen, 'frozen_suite_sha256': frozen, 'calls_used': 0,
                                'generalization': 'single_example_not_validated' if len(suite['cases']) == 1 else 'holdout_comparison_only',
                                'stage': 'baseline', 'rounds': [], 'best': None}}
     counted = CountedClient(client, options['budget'], report)
@@ -216,6 +217,12 @@ def optimize_suite(suite, options, output_root, client, api, cancel=None, run_id
     report['optimization']['best'] = {'name': best_name, 'editable_system': best_prompt, 'system': compose(options['locked_rules'], best_prompt), 'meets_checks': False}
     persist()
     try:
+        api.select_suite_media(suite, counted, config, cancel, report['media_selection'])
+        frozen = fingerprint(suite)
+        report['optimization']['frozen_suite_sha256'] = frozen
+        training = [item for item in suite['cases'] if item['id'] not in options['validation_ids']]
+        validation = [item for item in suite['cases'] if item['id'] in options['validation_ids']]
+        persist()
         best_train = evaluate(best_prompt, best_name, training, 'train')
         best_validation = evaluate(best_prompt, best_name, validation, 'validation') if validation and not cancel.is_set() else []
         if not metrics(best_train)['complete'] or (validation and not metrics(best_validation)['complete']):
@@ -240,7 +247,7 @@ def optimize_suite(suite, options, output_root, client, api, cancel=None, run_id
             proposal_input = json.dumps({'goal': options['goal'], 'locked_rules': options['locked_rules'],
                                          'editable_system': best_prompt, 'feedback': abstract_feedback(best_train)}, ensure_ascii=False)
             started = time.monotonic()
-            row['proposal_settings'] = {**suite['settings'], 'thinking': False, 'max_tokens': 1024, 'temperature': .7, 'top_p': .9,
+            row['proposal_settings'] = {**suite['settings'], 'thinking': False, 'max_tokens': -1, 'temperature': .7, 'top_p': .9,
                                         'seed': suite['settings']['seed'] + number}
             proposal = counted.generate(config['proposer'], {'input': proposal_input, 'media': []}, row['proposal_settings'])
             row['proposal_response'], row['proposal_input'] = proposal, proposal_input

@@ -1,0 +1,20 @@
+{
+  "draft_id": "d1e4a94dfdcc4bfeab557861c099c647",
+  "submitted_defaults": {
+    "cases": 2,
+    "pool": 18,
+    "videos": 0,
+    "max_tokens": -1
+  },
+  "video_opt_in_batches": 2,
+  "default_json_hidden": true,
+  "explicit_json_view_works": true,
+  "prose_visible": true,
+  "proposal_reason_display_verified_with_synthetic_data": true,
+  "exported_html_json_hidden": true,
+  "desktop_mobile_no_overflow": true,
+  "review_gate_unchecked": true,
+  "page_errors": [],
+  "write_requests": [],
+  "generation_calls": 0
+}

@@ -53,7 +53,7 @@ export LD_LIBRARY_PATH="/usr/local/cuda-12.8/lib64:/opt/media-models/runtime/lib
 nohup "$BINARY" -m "$LAB_ROOT/model/Qwen3.5-2B-Q8_0.gguf" \
   --mmproj "$LAB_ROOT/model/mmproj-F16.gguf" --host 127.0.0.1 --port 8015 \
   --alias qwen3.5-2b-prompt-lab --ctx-size "$CONTEXT" --n-gpu-layers 99 \
-  --parallel 1 --jinja --video-fps 1 --image-max-tokens 2048 \
+  --parallel 1 --jinja --no-context-shift --video-fps 1 --image-max-tokens 2048 \
   > "$LAB_ROOT/server.log" 2>&1 < /dev/null &
 echo "$!" > "$PID_FILE"
 echo "Started isolated model PID $(cat "$PID_FILE"), context $CONTEXT; check $LAB_ROOT/server.log"
