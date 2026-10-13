@@ -1,0 +1,15 @@
+{
+  "source_commit": "aeefb536d97755cef15b76d612d9b81427bcfa3e",
+  "pushed": false,
+  "rollback_command": "git revert aeefb536d97755cef15b76d612d9b81427bcfa3e",
+  "program_tests_passed": 165,
+  "frontend_build_passed": true,
+  "prompt_lab_uuid_model_calls": 4,
+  "production_api_deployed": true,
+  "production_model_new_generation_calls": 0,
+  "facebook_live_recrawl_performed": false,
+  "semantic_acceptance": false,
+  "private_materials_committed": false,
+  "runtime_backup": "/opt/media-app/backups/crawl-time-global-evidence-2026-10-14",
+  "previous_fixed_draft_id": "87f585669d4d4ceba4b90b666bad35bf"
+}
