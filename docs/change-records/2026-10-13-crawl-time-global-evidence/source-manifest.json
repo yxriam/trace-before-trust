@@ -1,0 +1,25 @@
+{
+  "code_sha256": {
+    "collector/facebook.py": "2ca8f00fc3ad5a252fe9bfe2d956ca55b726b1ae1bc300f392dc6c376939132e",
+    "collector/evidence_ids.py": "0b97f336f50b388aa81ed4f87c2be2031e1d993a8e560ec8ffa8bf45fc9ec9a8",
+    "collector/account_risk.py": "82b1be569ea6302d1526198878b49dcd26eb8184655c2eca7df43f24b7608961",
+    "collector/account_llm.py": "9f080328fdd63d79c708d4a7760d5f82e0317a9002c7aec6488dd48179f858f3",
+    "collector/eval/prepare_prompt_review.py": "907c831b99dafc6e5a51926550da739e3de8003120502c9b6ccf192ecb25d8db",
+    "collector/eval/prompt_lab.py": "a85946b9fc3868d5e94803f8287c70a7c5b542d4101697297638f30660c44b5f",
+    "collector/eval/prompt_lab.html": "471239492b598e1e882146de7fb547759430413d967d0b7224b2b717e8154e60",
+    "web/app/studio/crawl-api.ts": "62907c2ebd8fd9b336b872ebeee2942789e6ecefcf9e07ea54af27753ea2d82e",
+    "web/app/studio/CrawlPanel.tsx": "8594817576a8c4caf94328acf1df8a72c90bd12f17a374fd162c19906266d820",
+    "web/app/studio/AccountRiskReport.tsx": "de112ce3787008393bb7427d4d5d5e725026c35dfabb136a17e84cb334b431d0",
+    "inference/server.py": "ecca729793da2b4030514722277d8a7ae82b0cab47b3fe3d73c45d5b5bd36088",
+    "inference/deploy/sync-runtime.sh": "510eeebfab753f956ed504e187f2c9dba0e187e50f2b6844d9d56cd29f80fa8d"
+  },
+  "new_material_sha256": "12a2853edd46ebd70d2bdf7de060c696fcab686b3a668c6ec783fb1f8aa4e421",
+  "private_materials_committed": false,
+  "facebook_live_recrawl_performed": false,
+  "production_gpu_account_model_tested": false,
+  "semantic_acceptance": false,
+  "independent_review_performed": false,
+  "models_called": 4,
+  "production_api_metadata_deployed": true,
+  "production_api_actual_generation_calls": 0
+}

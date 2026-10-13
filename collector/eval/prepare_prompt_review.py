@@ -10,13 +10,17 @@ import mimetypes
 import os
 import re
 import subprocess
+import sys
 import uuid
+from datetime import date
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import prompts
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'collector'))
+import evidence_ids  # noqa: E402
 
 
 def post_key(url):
@@ -34,13 +38,32 @@ def post_key(url):
 
 
 def media_post_links(media, facts):
-    key = post_key(media.get('source_url'))
-    same_post = [f['id'] for f in facts if key and post_key(f.get('source_url')) == key]
+    key = post_key(media.get('post_url') or media.get('source_url'))
+    same_post = [f['id'] for f in facts if key and post_key(f.get('post_url') or f.get('source_url')) == key]
     caption_facts, _ = clean_facts([{'text': media.get('caption', ''), 'context': 'caption'}])
     caption = caption_facts[0]['text'] if caption_facts else ''
     in_caption = [f['id'] for f in facts if len(f['text']) >= 20 and f['text'] in caption]
     return {'post_key': key, 'caption': caption, 'related_fact_ids': list(dict.fromkeys(same_post + in_caption)),
             'link_status': 'explicit_post_source' if same_post else 'caption_overlap' if in_caption else 'unknown'}
+
+
+def caption_time(media):
+    """Old post headers may contain a date; never search the event/body text."""
+    if media.get('date') or media.get('time_scope') == 'comment':
+        return {}
+    caption = media.get('caption', '')
+    if '·' not in caption and '\n' not in caption:
+        return {}
+    header = re.split(r'[·\n]', caption, maxsplit=1)[0]
+    match = re.search(r'(\d{4})年(\d{1,2})月(\d{1,2})日', header)
+    if not match:
+        return {}
+    try:
+        date(*map(int, match.groups()))
+    except ValueError:
+        return {}
+    return {'date': match[0], 'published_at': None, 'time_label': match[0], 'time_source': 'caption_header',
+            'time_source_url': media.get('source_url')}
 
 
 
@@ -69,12 +92,15 @@ def ui_line(line):
     return bool(re.fullmatch(r'[0-9,.]+\s*(?:万|亿|k|m)?\s*(?:位(?:共同)?好友|个赞|(?:mutual )?friends?|followers|following)', normalized))
 
 
-def clean_facts(items, source_url=None):
+def clean_facts(items, source_url=None, namespace=None):
     facts, excluded, seen = [], [], set()
     for index, value in enumerate(items, 1):
         item = dict(value) if isinstance(value, dict) else {'text': str(value)}
         original = str(item.get('text', '')).strip()
-        identifier = f'E{index}'
+        legacy = item.get('legacy_id') or f'E{index}'
+        identifier = item['id'] if evidence_ids.is_global(item.get('id'), 'E') else evidence_ids.imported_id(namespace, 'E', legacy) if namespace else legacy
+        if namespace or evidence_ids.is_global(identifier):
+            item.update(legacy_id=legacy, display_label=item.get('display_label') or '文字证据 ' + str(index))
         is_content = str(item.get('context', '')).casefold() in CONTENT_CONTEXTS
         if source_url and item.get('context') == 'profile_or_page' and item.get('source_url'):
             source = urlsplit(source_url)
@@ -166,14 +192,18 @@ def prepare(source, output, reference=''):
     source = Path(source).resolve()
     raw = source.read_bytes()
     crawl = json.loads(raw)
+    namespace = crawl.get('collection_id') or (source.parent.name if re.fullmatch(r'[0-9a-f]{32}', source.parent.name) else sha(json.dumps({'source_url': crawl.get('source_url'), 'text': crawl.get('text', []), 'media': crawl.get('media', [])}, sort_keys=True, ensure_ascii=False).encode()))
     folder = Path(output) / uuid.uuid4().hex
     folder.mkdir(parents=True, exist_ok=False)
     (folder / 'source-result.json').write_bytes(raw)
-    facts, excluded_text = clean_facts(crawl.get('text', []), crawl.get('source_url'))
+    facts, excluded_text = clean_facts(crawl.get('text', []), crawl.get('source_url'), namespace)
     inventory, assets, seen_media = [], [], set()
     for index, media in enumerate(crawl.get('media', []), 1):
         item = dict(media)
-        item['evidence_id'] = f'M{index}'
+        legacy = item.get('legacy_id') or f'M{index}'
+        item['evidence_id'] = media['evidence_id'] if evidence_ids.is_global(media.get('evidence_id'), 'M') else evidence_ids.imported_id(namespace, 'M', legacy)
+        item.update(legacy_id=legacy, display_label=media.get('display_label') or '媒体证据 ' + str(index))
+        item.update(caption_time(item))
         item.update(media_post_links(media, facts))
         filename = media.get('filename', '')
         path = (source.parent / filename).resolve()
@@ -208,7 +238,19 @@ def prepare(source, output, reference=''):
                 else:
                     item['model_input_status'] = 'duplicate_bytes'
         inventory.append(item)
-    time_observations = [{'id': v['id'], 'label': v['text'], 'source_url': v.get('source_url'), 'absolute_date': None}
+    # Only unambiguous exact caption matches may supply a missing post date.
+    for fact in facts:
+        if fact.get('date') or fact.get('context') == 'comment':
+            continue
+        linked = [m for m in inventory if fact['id'] in m.get('related_fact_ids', []) and m.get('date')]
+        if len({m['date'] for m in linked}) == 1:
+            source_media = linked[0]
+            for field in ('date', 'published_at', 'time_label', 'time_source_url'):
+                fact[field] = source_media.get(field)
+            fact['time_source'] = 'linked_media_' + str(source_media.get('time_source', 'record'))
+            fact['time_evidence_id'] = source_media['evidence_id']
+    time_observations = [{'id': v['id'], 'legacy_id': next((f'E{i}' for i, item in enumerate(crawl.get('text', []), 1) if item.get('text') == v['text']), None),
+                          'label': v['text'], 'source_url': v.get('source_url'), 'absolute_date': None}
                          for v in excluded_text if v['reason'] == 'time_label_as_metadata']
     fact_ids = [fact['id'] for fact in facts] + [v['id'] for v in time_observations]
     common = {'source_url': crawl.get('source_url'), 'facts': facts, 'time_observations': time_observations, 'audio_transcripts': [],
@@ -221,7 +263,8 @@ def prepare(source, output, reference=''):
         ids = fact_ids + media_ids
         selected = [v for v in inventory if v['evidence_id'] in media_ids]
         fields = ('evidence_id', 'kind', 'source_url', 'date', 'filename', 'has_audio', 'audio_status', 'visual_preparation',
-                  'post_key', 'caption', 'related_fact_ids', 'link_status')
+                  'post_key', 'caption', 'related_fact_ids', 'link_status', 'published_at', 'time_label', 'time_source',
+                  'time_source_url', 'captured_at', 'display_label', 'post_url', 'legacy_id', 'time_scope')
         manifest = [{k: item[k] for k in fields if k in item} for item in selected]
         material = {**common, 'allowed_evidence_ids': ids, 'media_manifest': manifest}
         checks = [{'type': 'account_warning', 'values': ids}, {'type': 'no_duplicate_paragraphs'}]

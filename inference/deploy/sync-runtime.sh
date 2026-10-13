@@ -19,6 +19,7 @@ files = [repo / name for name in (
     # runtime
     'inference/server.py', 'inference/generate.py', 'inference/video_profiles.py', 'inference/detect.py',
     'inference/local_account_model.py', 'inference/tokenhub.py', 'inference/truthscan.py',
+    'collector/evidence_ids.py',
     'inference/prepare_scene.py', 'inference/local_scene.py', 'inference/requirements.txt', 'inference/run-api.sh',
     # configuration templates
     'inference/config/tokenhub.env.example', 'inference/config/truthscan.env.example',

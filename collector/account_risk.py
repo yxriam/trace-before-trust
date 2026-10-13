@@ -9,6 +9,7 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 import account_story
+import evidence_ids
 
 
 @dataclass(frozen=True)
@@ -149,12 +150,20 @@ def collect_evidence(result):
     evidence, seen = [], set()
     for item in result.get('text', []):
         text = ' '.join(str(item.get('text','')).split())[:1500]
-        if not text or text.casefold() in seen:
+        key = (text.casefold(), item.get('source_url'), item.get('date'), item.get('context'))
+        if not text or key in seen:
             continue
-        seen.add(text.casefold())
-        evidence.append({**item, 'id':f'E{len(evidence)+1}', 'text':text,
+        seen.add(key)
+        identifier = item.get('id') if evidence_ids.is_global(item.get('id'), 'E') else f'E{len(evidence)+1}'
+        evidence.append({**item, 'id':identifier, 'text':text,
                          'claim_type':evidence_type({**item,'text':text})})
     return evidence
+
+
+def source_fact(item):
+    fields = ('source_url', 'date', 'event_date', 'published_at', 'time_label', 'time_source', 'time_source_url', 'captured_at',
+              'post_url', 'time_scope', 'context', 'reposted', 'display_label', 'legacy_id')
+    return {'id': item['id'], 'text': account_story.safe_text(item['text']), **{k: item[k] for k in fields if k in item}}
 
 
 def _analyze_evidence(result, today=None):
@@ -262,7 +271,7 @@ def _analyze_evidence(result, today=None):
                       '帖子表述不等于现实事实；发布者归属、未知日期与当前有效性需要复核。','信息暴露、可见防范表述与实际防诈骗能力分别处理；能力无法评估。',
                       '规则只覆盖明确文字线索；复杂语境与未识别信息无法评估，未识别到风险不等于安全。'],
             'rows':rows,'priorities':priorities,'protections':protections,
-            'source_facts':[{'id':item['id'],'text':account_story.safe_text(item['text'])} for item in evidence],
+            'source_facts':[source_fact(item) for item in evidence],
             'subjects':subjects,'narrative':narrative,'conclusion':'\n\n'.join(narrative),
             'narrative_en':narrative_en,'conclusion_en':'\n\n'.join(narrative_en)}
 
@@ -312,5 +321,5 @@ def analyze(result, today=None):
             'account_purpose':account,'visibility':visible,
             'scope':f"本次采集 {len(evidence)} 条去重可见文字、{len(result.get('media',[]))} 条媒体记录；不代表完整账号历史。",
             'limits':['用途分类仅依据已采集的文字与上下文；公开可见不等于企业账号，未识别图片或声音。'],
-            'source_facts':[{'id':item['id'],'text':account_story.safe_text(item['text'])} for item in evidence]}
+            'source_facts':[source_fact(item) for item in evidence]}
     return classification_only(report)

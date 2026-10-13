@@ -1,18 +1,24 @@
 import { request, upload } from './api';
 import type { Media } from './api';
 
-export type CrawlMedia = {
-  id?: string; filename?: string; name: string; kind: 'image'|'video'|'audio';
+export type EvidenceMetadata = {
+  date?: string|null; published_at?: string|null; time_label?: string|null;
+  time_source?: string|null; time_source_url?: string|null; captured_at?: string;
+  post_url?: string|null; time_scope?: 'post'|'comment'|'unknown'; display_label?: string; legacy_id?: string;
+};
+export type CrawlMedia = EvidenceMetadata & {
+  id?: string; evidence_id?: string; filename?: string; name: string; kind: 'image'|'video'|'audio';
   source_url: string; status: 'downloaded'|'link_only'|'failed'|'duplicate';
   url?: string; size?: number; reason?: string;
 };
 export type CrawlResult = {
-  source_url: string; title: string; text: Array<{text:string; source_url:string; date?:string; context?:string; reposted?:boolean}>;
+  source_url: string; title: string; collection_id?:string; captured_at?:string; text: Array<EvidenceMetadata & {id?:string; text:string; source_url:string; context?:string; reposted?:boolean}>;
   media: CrawlMedia[]; warnings: string[]; elapsed_seconds: number;
   analysis?: AccountRiskReport;
 };
 export type AccountRiskReport = {
   version:string; method:string; generated_at:string;
+  source_facts?:Array<EvidenceMetadata & {id:string; text:string}>;
   generation?:{kind:'rules'|'llm'; model:string|null; elapsed_seconds?:number; fallback_reason?:string};
   account_purpose:{label:string; reason:string; evidence_ids:string[]};
   visibility:{label:string; reason:string; evidence_ids:string[]};

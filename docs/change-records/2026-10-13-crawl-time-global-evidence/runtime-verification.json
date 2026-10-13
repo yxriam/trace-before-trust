@@ -1,0 +1,7 @@
+{
+  "collector_api_loaded": true,
+  "prompt_lab_model_ready": true,
+  "prompt_lab_active_task": null,
+  "facebook_live_recrawl_performed": false,
+  "production_gpu_model_changed": false
+}

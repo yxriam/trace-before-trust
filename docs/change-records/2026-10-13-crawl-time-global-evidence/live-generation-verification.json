@@ -1,0 +1,9 @@
+{
+  "run_id": "bb295cf5b63a406e824a762d1959e2b1",
+  "passed": true,
+  "global_evidence_ids": true,
+  "actual_material_sha256": "12a2853edd46ebd70d2bdf7de060c696fcab686b3a668c6ec783fb1f8aa4e421",
+  "model_calls": 1,
+  "total_task_model_calls": 4,
+  "semantic_acceptance": false
+}

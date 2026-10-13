@@ -9,6 +9,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import account_story
 import account_risk
+import evidence_ids
 
 
 class ModelError(RuntimeError):
@@ -25,8 +26,8 @@ opener=build_opener(NoRedirect())
 
 def prose_draft(text):
     """Keep evidence, but remove UI labels a small model otherwise parrots."""
-    ids=list(dict.fromkeys(re.findall(r'\bE[1-9]\d*\b',text)))
-    text=re.sub(r'\s*\[E[1-9]\d*[^\]]*\]','',text)
+    ids=list(dict.fromkeys(evidence_ids.TEXT_REFERENCE.findall(text)))
+    text=evidence_ids.TEXT_CITATION.sub('', text)
     for label in ('可见原文：','可能的损失或暴露：','防范动作：','具体防范：',
                   'Visible excerpt:','Possible loss or exposure:','What to do:','Concrete safeguards:'):
         text=text.replace(label,'')
@@ -80,7 +81,7 @@ def prepare_material(report):
     for paragraph,english in zip(report['narrative'][1:],report['narrative_en'][1:]):
         if not add(paragraph,english):
             break
-    refs=set(re.findall(r'\bE[1-9]\d*\b','\n'.join(draft)))
+    refs=set(evidence_ids.TEXT_REFERENCE.findall('\n'.join(draft)))
     facts=[]
     fact_length=0
     for item in report.get('source_facts',[]):
@@ -96,7 +97,7 @@ def prepare_material(report):
     if not draft or not refs:
         raise ModelError('现有材料没有可引用的具体资料，不能生成本地模型正文')
     return {'draft':draft,'draft_en':draft_en,
-            'evidence_ids':sorted(refs,key=lambda value:int(value[1:])), 'facts':facts}
+            'evidence_ids':sorted(refs,key=evidence_ids.sort_key), 'facts':facts}
 
 
 def rewrite(report):
@@ -129,7 +130,7 @@ def rewrite(report):
                 raise ModelError('模型输出了禁止的攻击或诈骗格式，已拒绝该输出')
             if set(account_story.EMAIL.findall(text))-allowed_emails:
                 raise ModelError('模型添加了证据中不存在的邮箱，已拒绝该输出')
-            if set(re.findall(r'\bE[1-9]\d*\b',text))-set(refs):
+            if set(evidence_ids.TEXT_REFERENCE.findall(text))-set(refs):
                 raise ModelError('模型添加了证据中不存在的来源编号，已拒绝该输出')
             if any(value not in material for value in re.findall(r'\d[\d-]{4,}',text)):
                 raise ModelError('模型添加了证据中不存在的日期或编号，已拒绝该输出')
@@ -150,7 +151,7 @@ def rewrite(report):
                 untranslated=re.sub(r'“[^”]*”|"[^"]*"','',text)
                 if re.search(r'[\u4e00-\u9fff]',untranslated):
                     raise ModelError('英文正文未完整翻译，已拒绝该输出')
-            text=re.sub(r'\s*\[E[1-9]\d*[^\]]*\]','',text).strip()
+            text=evidence_ids.TEXT_CITATION.sub('', text).strip()
             text=re.sub(r'。{2,}','。',text)
             prose.append(text+' ['+', '.join(dict.fromkeys(ids))+']')
         output[language]=prose

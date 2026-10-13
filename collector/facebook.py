@@ -3,10 +3,12 @@
 import hashlib
 import time
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit, urljoin
 
 import httpx
+import evidence_ids
 
 
 class LoginRequired(RuntimeError):
@@ -43,28 +45,57 @@ EXTRACT_SCRIPT = r"""() => {
     return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && s.display !== 'none' && s.visibility !== 'hidden';
   };
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
+  const articleOf = el => el.closest('[role="article"],[data-pagelet*="FeedUnit"]');
+  const commentOf = el => el.closest('[aria-label="Comment" i],[aria-label^="Comment by" i],[aria-label^="评论"],[aria-label*="的评论"],[data-testid^="comment"]');
+  const rendered = el => {const r=el.getBoundingClientRect(),s=getComputedStyle(el);return (r.width>0||r.height>0)&&s.display!=='none'&&s.visibility!=='hidden'};
+  const dateLike = value => /\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{4}年\d{1,2}月\d{1,2}日|\d{1,2}月\d{1,2}日|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}|\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)|^\d+\s*(?:分钟|小时|天|周|个月|年|m|h|d|w|y)(?:前)?$|^(?:昨天|今天|刚刚|Yesterday|Today|Just now)(?:\s|$)/i.test(value);
+  const timeCache = new WeakMap();
+  const timestamp = el => {
+    const comment=commentOf(el), article=articleOf(el), scope=comment||article;
+    if(!scope)return {date:null,published_at:null,time_label:null,time_source:null,time_source_url:null,post_url:null,time_scope:'unknown'};
+    if(timeCache.has(scope))return timeCache.get(scope);
+    const own = node => rendered(node)&&!node.closest('p,[data-ad-preview="message"],[data-ad-comet-preview="message"],[data-testid="post_message"]')&&(comment ? commentOf(node)===comment : !commentOf(node));
+    const nodes=Array.from(scope.querySelectorAll('time,abbr,[data-utime],a[href],[role="link"],[title],[aria-label]')).filter(own);
+    let selected=null;
+    for(const node of nodes){
+      const dt=node.getAttribute('datetime'),ut=node.getAttribute('data-utime');
+      if(dt||ut&&/^\d{10,13}$/.test(ut)){
+        const value=dt||new Date(Number(ut)*(ut.length===13?1:1000)).toISOString();
+        selected={node,value,label:clean(node.innerText)||value,source:dt?'datetime':'data_utime'};break;
+      }
+    }
+    if(!selected)for(const attr of ['title','aria-label']){
+      const node=nodes.find(node=>(node.matches('time,abbr,a,[role="link"]')||node.closest('a[href]'))&&dateLike(clean(node.getAttribute(attr))));
+      if(node){selected={node,value:clean(node.getAttribute(attr)),label:clean(node.innerText)||clean(node.getAttribute(attr)),source:attr};break;}
+    }
+    if(!selected){
+      const node=nodes.find(node=>(node.matches('a[href],[role="link"],time,abbr'))&&dateLike(clean(node.innerText)));
+      if(node)selected={node,value:clean(node.innerText),label:clean(node.innerText),source:'visible_time_link'};
+    }
+    const link=selected?.node.closest('a[href]')?.href||null;
+    const value=selected?.value||null;
+    const result={date:value,published_at:value&&/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:?\d{2})$/.test(value)?value:null,
+      time_label:selected?.label||null,time_source:selected?.source||null,time_source_url:link,
+      time_scope:comment?'comment':'post',post_url:link&&/\/posts\/|\/permalink\/|story_fbid=|fbid=|\/videos\//.test(link)?link:null};
+    timeCache.set(scope,result);return result;
+  };
   const text = Array.from(root.querySelectorAll('h1,h2,h3,p,[dir="auto"]')).filter(visible)
     .map(el => {
-      const article = el.closest('[role="article"]');
-      const comment = el.closest('[aria-label*="Comment"],[aria-label*="评论"]');
-      const dateScope = comment || article;
-      const dateElement = dateScope && Array.from(dateScope.querySelectorAll('time,abbr[title]')).find(visible);
-      const content = article ? clean(article.innerText) : '';
-      return {text:clean(el.innerText), source_url:el.closest('a')?.href || location.href,
-        context:comment ? 'comment' : article ? 'post' : 'profile_or_page',
-        date:dateElement ? (dateElement.getAttribute('datetime') || dateElement.getAttribute('title') || clean(dateElement.innerText)) : null,
+      const article=articleOf(el), comment=commentOf(el), metadata=timestamp(el);
+      const content=article?clean(article.innerText):'';
+      return {text:clean(el.innerText), source_url:metadata.time_source_url||el.closest('a')?.href||location.href,
+        context:comment?'comment':article?'post':'profile_or_page',...metadata,
         reposted:/^(?:转发|转载|分享自)|shared (?:a post|from)|reposted/i.test(content.slice(0,180))};
-    })
-    .filter(item => item.text.length >= 2 && item.text.length <= 1500);
-  const mediaCaption = el => clean(el.closest('[role="article"]')?.innerText || '').slice(0,500);
-  const images = Array.from(root.querySelectorAll('img')).filter(visible)
-    .filter(el => el.getBoundingClientRect().width >= 40 && el.getBoundingClientRect().height >= 40)
-    .map(el => ({kind:'image', src:el.currentSrc || el.src, name:el.alt || 'Facebook image', caption:mediaCaption(el), source_url:el.closest('a')?.href || location.href}));
-  const videos = Array.from(root.querySelectorAll('video')).filter(visible)
-    .map(el => ({kind:'video', src:el.currentSrc || el.src, name:'Facebook video', caption:mediaCaption(el), source_url:el.closest('a')?.href || location.href}));
-  const links = Array.from(root.querySelectorAll('a[href]')).filter(visible)
-    .filter(el => /\/watch\/|\/reel\/|\/videos\//.test(el.href))
-    .map(el => ({kind:'video', src:'', name:clean(el.innerText) || 'Facebook video', source_url:el.href}));
+    }).filter(item=>item.text.length>=2&&item.text.length<=1500);
+  const mediaCaption = el => clean(articleOf(el)?.innerText||'').slice(0,500);
+  const images=Array.from(root.querySelectorAll('img')).filter(visible)
+    .filter(el=>el.getBoundingClientRect().width>=40&&el.getBoundingClientRect().height>=40)
+    .map(el=>({kind:'image',src:el.currentSrc||el.src,name:el.alt||'Facebook image',caption:mediaCaption(el),source_url:el.closest('a')?.href||location.href,...timestamp(el)}));
+  const videos=Array.from(root.querySelectorAll('video')).filter(visible)
+    .map(el=>({kind:'video',src:el.currentSrc||el.src,name:'Facebook video',caption:mediaCaption(el),source_url:el.closest('a')?.href||location.href,...timestamp(el)}));
+  const links=Array.from(root.querySelectorAll('a[href]')).filter(visible)
+    .filter(el=>/\/watch\/|\/reel\/|\/videos\//.test(el.href))
+    .map(el=>({kind:'video',src:'',name:clean(el.innerText)||'Facebook video',source_url:el.href,...timestamp(el)}));
   const audiences = Array.from(root.querySelectorAll('[aria-label],[title]')).filter(visible)
     .map(el=>el.getAttribute('aria-label') || el.getAttribute('title') || '')
     .filter(value=>/^(?:Public|Friends|Only me|公开|好友|朋友|仅自己|向公众分享|Shared with Public)$/i.test(value));
@@ -189,7 +220,9 @@ def collect(options, profile, directory, stop, update):
     started = time.monotonic()
     result = {"source_url": facebook_url(options["url"]), "title": "", "text": [], "media": [], "warnings": [],
               "scope": {"audiences": [], "coverage": "visible_page_only"}}
-    seen_text, seen_media, observed, hashes = set(), set(), [], set()
+    result['collection_id'] = uuid.uuid4().hex
+    result['captured_at'] = datetime.now(timezone.utc).isoformat()
+    seen_text, seen_media, observed, hashes = {}, {}, [], set()
     with sync_playwright() as playwright:
         context = open_context(playwright, profile)
         try:
@@ -223,15 +256,28 @@ def collect(options, profile, directory, stop, update):
                     result['display_name']=snapshot['display_name']
                 result["scope"]["audiences"] = sorted(set(result["scope"]["audiences"] + snapshot.get("audiences", [])))
                 for item in snapshot["text"]:
-                    key = item["text"].casefold()
+                    key = (item['text'].casefold(), item.get('source_url'), item.get('context'),
+                           None if item.get('post_url') else item.get('date'))
                     if key not in seen_text and len(result["text"]) < 2000:
-                        seen_text.add(key)
+                        item.update(id=evidence_ids.new_id('E'), captured_at=datetime.now(timezone.utc).isoformat(),
+                                    display_label='文字证据 ' + str(len(result['text']) + 1))
+                        seen_text[key] = item
                         result["text"].append(item)
+                    elif key in seen_text and not seen_text[key].get('date') and item.get('date'):
+                        for field in ('date', 'published_at', 'time_label', 'time_source', 'time_source_url', 'post_url', 'time_scope'):
+                            if field in item:
+                                seen_text[key][field] = item[field]
                 for item in snapshot["media"] + observed:
                     key = item.get("src") or item["source_url"]
                     if key not in seen_media and len(result["media"]) < 300:
-                        seen_media.add(key)
+                        item.update(evidence_id=evidence_ids.new_id('M'), captured_at=datetime.now(timezone.utc).isoformat(),
+                                    display_label={'image':'图片证据 ', 'video':'视频证据 ', 'audio':'音频证据 '}[item['kind']] + str(len(result['media']) + 1))
+                        seen_media[key] = item
                         result["media"].append(item)
+                    elif key in seen_media and not seen_media[key].get('date') and item.get('date'):
+                        for field in ('date', 'published_at', 'time_label', 'time_source', 'time_source_url', 'post_url', 'time_scope'):
+                            if field in item:
+                                seen_media[key][field] = item[field]
                 position = (round(snapshot["y"]), round(snapshot["height"]), len(seen_text), len(seen_media))
                 stable = stable + 1 if position == previous else 0
                 previous = position

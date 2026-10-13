@@ -26,6 +26,8 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'collector'))
+import evidence_ids  # noqa: E402
 DEFAULT_OUTPUT = ROOT / 'logs' / 'prompt-lab' / 'runs'
 DEFAULT_ENDPOINT = 'http://127.0.0.1:8015'
 DEFAULT_MODEL = 'qwen3.5-2b-prompt-lab'
@@ -273,7 +275,7 @@ def validate_suite(suite, base=None, allow_paths=False):
             cleaned = {'type': asset['type'], 'data_uri': uri,
                        'sha256': digest(raw), 'bytes': len(raw), 'name': asset.get('name', asset.get('path', 'uploaded'))}
             if 'evidence_id' in asset:
-                if not isinstance(asset['evidence_id'], str) or not re.fullmatch(r'M[1-9]\d*', asset['evidence_id']):
+                if not isinstance(asset['evidence_id'], str) or not re.fullmatch(evidence_ids.MEDIA_PATTERN, asset['evidence_id']):
                     raise ValueError('媒体证据编号无效')
                 cleaned['evidence_id'] = asset['evidence_id']
             assets.append(cleaned)

@@ -163,3 +163,13 @@ select_images:6表示运行时由Qwen根据所有清洗事实及候选帖子来�
 真实对照：同一5图＋28条文字，旧提示词0/3；简短格式提示词0/3（zh/en仍裸字符串）；同提示词加Schema3/3，随后连续10次10/10格式合格且正常结束。因此保留明确格式提示词和结构约束，不声称仅提示词保证正确。完整结构检查会报告所有字段问题，格式错误可进入改写反馈而不泄漏材料或参考。正文仍易读、JSON按需展开，人评不改变原响应；目前尚未验收内容质量。
 
 格式稳定版和完整实测见specs/prompt-lab-fixed-format.md及change-records/2026-10-13-prompt-lab-fixed-format；私人材料、媒体和模型原文只在忽略日志目录。
+
+## 发布时间与全局证据编号（2026-10-13）
+
+新采集生成持久E_<32位UUID>/M_<32位UUID>，文档引用、模型和Schema使用完整ID；页面用display_label便于阅读，展开可复制，原模型响应不改。旧E数字/M数字兼容；旧采集导入按任务命名空间确定性迁移并保留legacy_id，重复载入不变。下载素材id/filename仍原值，和evidence_id分开。
+
+date为原始发布时间兼容字段，published_at仅明确带时区datetime/epoch才有；time_label保留相对或原始显示，time_source/time_source_url用于追溯，captured_at为UTC采集时刻。原文事件日期与发表时间分开；没有看见的字段不补。旧配文头部有明确时间且对应唯一时可回补，标caption_header/linked_media来源，不修改原result.json，不拿新采集时刻伪造旧发布时间。
+
+当前同一28文字/5原图发布了UUID/时间新版，只有元数据和材料指纹变更，旧审核包/报告保留。Schema编号枚举来自本次实际全局ID，不硬编码个案答案；新编号单独完成3次及正式API1次格式通过，旧10次记录不替代新ID验收。语义正确仍需另做内容验收。
+
+生产账号接口已同步兼容：AccountFactInput显式保存可空时间、来源、上下文和转载标记；evidence_ids使用共用模式接受UUID与历史E数字，额外未知字段仍拒绝。共用collector/evidence_ids.py由sync-runtime.sh复制到GPU平铺目录。接口接收与元数据传递已用模拟推理验证，实际部署用OpenAPI与SHA核对，没有用新生产模型生成冒充接口验证。

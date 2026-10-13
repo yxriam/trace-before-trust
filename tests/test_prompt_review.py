@@ -94,11 +94,11 @@ class ReviewTests(unittest.TestCase):
                 self.assertNotIn('UNWANTED WHOLE PAGE', case['input'])
                 self.assertNotIn('PREVIOUS INFERENCE', case['input'])
                 self.assertNotIn('M3', material['allowed_evidence_ids'])
-                self.assertEqual([v['id'] for v in material['facts']], ['E2'])
+                self.assertEqual([v['legacy_id'] for v in material['facts']], ['E2'])
             first = json.loads(draft['suite']['cases'][0]['input'])
-            self.assertEqual(first['allowed_evidence_ids'], ['E2'])
+            self.assertEqual(first['allowed_evidence_ids'], [draft['review']['facts'][0]['id']])
             self.assertEqual(first['media_manifest'], [])
-            self.assertEqual(json.loads(draft['suite']['cases'][1]['input'])['allowed_evidence_ids'], ['E2', 'M1', 'M2'])
+            self.assertEqual(json.loads(draft['suite']['cases'][1]['input'])['allowed_evidence_ids'], [draft['review']['facts'][0]['id']] + [m['evidence_id'] for m in draft['review']['media'][:2]])
             self.assertEqual(len(draft['suite']['cases'][1]['media']), 2)
             self.assertEqual(draft['suite']['cases'][1]['select_images'], 6)
             self.assertEqual(draft['review']['summary']['pending_media'], 1)
@@ -139,7 +139,8 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual([v['text'] for v in material['facts']], ['Original content'])
             self.assertEqual(material['time_observations'][0]['label'], '16年')
             self.assertIsNone(material['time_observations'][0]['absolute_date'])
-            self.assertIn('E2', material['allowed_evidence_ids'])
+            self.assertIn(material['time_observations'][0]['id'], material['allowed_evidence_ids'])
+            self.assertEqual(material['time_observations'][0]['legacy_id'], 'E2')
 
     def test_other_profile_card_name_does_not_become_subject_biography(self):
         facts, excluded = review.clean_facts([

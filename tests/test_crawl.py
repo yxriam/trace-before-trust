@@ -76,7 +76,7 @@ class CrawlTests(unittest.TestCase):
         transport = httpx.MockTransport(lambda request:httpx.Response(200,headers={'content-type':'image/png'},content=PNG))
         download_client = httpx.Client(transport=transport)
         with patch.object(server.collector,'open_context',side_effect=fixture_context), patch.object(server.collector.httpx,'Client',return_value=download_client):
-            response = self.client.post('/crawl/jobs',json={'url':'https://www.facebook.com/test/','max_scrolls':1})
+            response = self.client.post('/crawl/jobs',json={'url':'https://www.facebook.com/test/','max_scrolls':2})
             self.assertEqual(response.status_code,200)
             job = self.wait(response.json()['id'])
         self.assertEqual(job['status'],'done',job)
@@ -88,9 +88,13 @@ class CrawlTests(unittest.TestCase):
         self.assertEqual(text,['本地测试页面','采集测试文字。'])
         self.assertEqual(job['result']['text'][1]['context'],'post')
         self.assertEqual(job['result']['text'][1]['date'],'2026-10-08')
+        self.assertTrue(all(item['id'].startswith('E_') and len(item['id'])==34 for item in job['result']['text']))
+        self.assertEqual(len({item['id'] for item in job['result']['text']}),2)
+        self.assertTrue(job['result']['text'][1]['captured_at'].endswith('+00:00'))
         self.assertEqual(job['result']['scope']['audiences'],['Public'])
         images = [item for item in job['result']['media'] if item['kind']=='image']
         self.assertEqual(len(images),1)
+        self.assertTrue(images[0]['evidence_id'].startswith('M_'))
         self.assertEqual(images[0]['status'],'downloaded')
         self.assertNotIn('src',images[0])
         self.assertEqual(self.client.get(images[0]['url']).content,PNG)

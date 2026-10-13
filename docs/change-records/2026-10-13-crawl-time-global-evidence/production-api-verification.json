@@ -1,0 +1,12 @@
+{
+  "live_api_healthy": true,
+  "live_openapi_nullable_time_metadata": true,
+  "unknown_fields_forbidden": true,
+  "runtime_sha256_matches": {
+    "server.py": "ecca729793da2b4030514722277d8a7ae82b0cab47b3fe3d73c45d5b5bd36088",
+    "evidence_ids.py": "0b97f336f50b388aa81ed4f87c2be2031e1d993a8e560ec8ffa8bf45fc9ec9a8"
+  },
+  "source_snapshot": "/opt/media-app/backups/crawl-time-global-evidence-2026-10-14",
+  "actual_model_generation_calls": 0,
+  "production_gpu_model_semantics_tested": false
+}
