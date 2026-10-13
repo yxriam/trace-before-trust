@@ -1,0 +1,19 @@
+{
+  "run_id": "01d05592bd63493ea4d1f593eb2710bf",
+  "passed": true,
+  "finish_reason": "stop",
+  "material_sha256": "a9122dd29c38e91d176115d33e599288d626d3f5d9ff858f7eced47bba53b7cc",
+  "images": 5,
+  "generation_contract": "json_schema",
+  "usage": {
+    "completion_tokens": 263,
+    "prompt_tokens": 6461,
+    "total_tokens": 6724,
+    "prompt_tokens_details": {
+      "cached_tokens": 6457
+    }
+  },
+  "actual_model_calls": 1,
+  "total_task_model_calls": 20,
+  "semantic_acceptance": false
+}

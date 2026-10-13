@@ -10,7 +10,7 @@
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-prompt-lab.ps1
 ```
 
-打开 http://127.0.0.1:8016 。模型端口8015，初始上下文32768，单请求串行。点击“载入示例”加载中央配置的通用反诈提示词和合成文字用例。
+打开 http://127.0.0.1:8016 。模型端口8015，初始上下文32768，单请求串行。当前固定模式默认加载已冻结的真实图文；“重新载入固定图文”不会换为合成文字。
 
 首次安装（已有WSL Ubuntu-22.04、CUDA12.8及模型运行时Python）：
 
@@ -44,7 +44,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-prompt-lab.ps1
 ## 命令行
 
 ```powershell
-collector/.venv/Scripts/python.exe collector/eval/prompt_lab.py run --suite collector/eval/data/prompt-lab-example.json
+$FixedLab = Get-Content logs/prompt-lab/fixed-input.json -Raw | ConvertFrom-Json
+collector/.venv/Scripts/python.exe collector/eval/prompt_lab.py run --suite "logs/prompt-lab/drafts/$($FixedLab.draft_id)/draft.json"
 ```
 
 返回run id与报告路径。模型离线、运行错误、断言失败均保留；有失败退出1，配置错误不发模型请求。CLI媒体path相对于suite文件所在目录；可显式选用其他本机端口：`--endpoint http://127.0.0.1:8015 --model qwen3.5-2b-prompt-lab`。
@@ -152,3 +153,13 @@ select_images:6表示运行时由Qwen根据所有清洗事实及候选帖子来�
 视频复选框默认关闭，打开后加入原来的独立视频用例；原音轨不供Qwen，人工转写仍需审核。默认JSON折叠，下载HTML同样是易读正文与原因，原始数据按需展开。原始回答和人工复核分开，不因展示变化修改失败状态。
 
 本轮71项程序测试、页面桌面/移动及JSON按需查看验收通过。真实选图正常选5张并一批传入，未截断；分析回答basis结构错误、unknown分类与正文不一致，语义未通过。失败记录保留，本轮未运行整轮优化/ASR，不把链路成功当作回答质量通过。
+
+## 固定图文与格式阶段（2026-10-13）
+
+用户当前要求先验格式。logs/prompt-lab/fixed-input.json是仅本地的材料指针和SHA；对应审核包的文字、实际图片字节与顺序固定，不写进通用提示词。正常网页加载、重新载入、API以及CLI都核对同一输入；按钮不再意外切到合成全文字。更换图片/文字/检查或关键参数会拒绝；CLI若明确要别的实验可用--experimental-input。默认只一个真实多图用例，未启用视频。MD输入清单是给人看的展示，模型实际读取审核材料与图片字节。
+
+默认structured_output=true，对account_warning用例发送动态JSON Schema：四个顶层字段，basis/zh/en对象数组，每对象仅text/evidence_ids；编号从实际材料取，不预置答案，personal正文1至2段，其他正文为空。Schema约束生成token，不能替代语义审查；最长输出-1仍受32K窗口。结构模式、实际材料指纹和原始响应保存在报告。固定模式只打格式分，引用准确/内容好坏/分类判断本轮不评分。
+
+真实对照：同一5图＋28条文字，旧提示词0/3；简短格式提示词0/3（zh/en仍裸字符串）；同提示词加Schema3/3，随后连续10次10/10格式合格且正常结束。因此保留明确格式提示词和结构约束，不声称仅提示词保证正确。完整结构检查会报告所有字段问题，格式错误可进入改写反馈而不泄漏材料或参考。正文仍易读、JSON按需展开，人评不改变原响应；目前尚未验收内容质量。
+
+格式稳定版和完整实测见specs/prompt-lab-fixed-format.md及change-records/2026-10-13-prompt-lab-fixed-format；私人材料、媒体和模型原文只在忽略日志目录。

@@ -1,0 +1,339 @@
+{
+  "material_sha256": "a9122dd29c38e91d176115d33e599288d626d3f5d9ff858f7eced47bba53b7cc",
+  "image_count": 5,
+  "text_count": 28,
+  "scope": "format_only",
+  "stages": [
+    {
+      "name": "S0-old-prompt-only",
+      "run_id": "a9d93ebc0a4549238b605c7fc42fa069",
+      "structured_output": false,
+      "planned": 3,
+      "passed": 0,
+      "prompt_sha256": "cff513b7a0e2243f11fc37f7926941ec7b14d8ec1359e98e9de7fe97093464bf",
+      "rows": [
+        {
+          "status": "failed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 491,
+            "prompt_tokens": 6521,
+            "total_tokens": 7012,
+            "prompt_tokens_details": {
+              "cached_tokens": 332
+            }
+          },
+          "errors": [
+            "顶层只能包含account_type、basis、zh、en四个字段; basis须为对象数组，不能是字符串; zh段落数量须为0至0; zh[0]须为对象，不能是字符串; zh[1]须为对象，不能是字符串; zh[2]须为对象，不能是字符串; en段落数量须为0至0; en[0]须为对象，不能是字符串; en[1]须为对象，不能是字符串; en[2]须为对象，不能是字符串"
+          ],
+          "elapsed_seconds": 10.672
+        },
+        {
+          "status": "failed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 491,
+            "prompt_tokens": 6521,
+            "total_tokens": 7012,
+            "prompt_tokens_details": {
+              "cached_tokens": 6517
+            }
+          },
+          "errors": [
+            "顶层只能包含account_type、basis、zh、en四个字段; basis须为对象数组，不能是字符串; zh段落数量须为0至0; zh[0]须为对象，不能是字符串; zh[1]须为对象，不能是字符串; zh[2]须为对象，不能是字符串; en段落数量须为0至0; en[0]须为对象，不能是字符串; en[1]须为对象，不能是字符串; en[2]须为对象，不能是字符串"
+          ],
+          "elapsed_seconds": 3.25
+        },
+        {
+          "status": "failed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 491,
+            "prompt_tokens": 6521,
+            "total_tokens": 7012,
+            "prompt_tokens_details": {
+              "cached_tokens": 6517
+            }
+          },
+          "errors": [
+            "顶层只能包含account_type、basis、zh、en四个字段; basis须为对象数组，不能是字符串; zh段落数量须为0至0; zh[0]须为对象，不能是字符串; zh[1]须为对象，不能是字符串; zh[2]须为对象，不能是字符串; en段落数量须为0至0; en[0]须为对象，不能是字符串; en[1]须为对象，不能是字符串; en[2]须为对象，不能是字符串"
+          ],
+          "elapsed_seconds": 3.219
+        }
+      ]
+    },
+    {
+      "name": "S1-format-prompt-only",
+      "run_id": "5bce51f48cca481ab9efe8a5592a0a08",
+      "structured_output": false,
+      "planned": 3,
+      "passed": 0,
+      "prompt_sha256": "72dd7dca835cea2f7f8baf61ea0b79e3b95a4d5d9e03b32b504b13ed7d2a376f",
+      "rows": [
+        {
+          "status": "failed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 155,
+            "prompt_tokens": 6461,
+            "total_tokens": 6616,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "errors": [
+            "zh[0]须为对象，不能是字符串; zh[1]须为对象，不能是字符串; en[0]须为对象，不能是字符串; en[1]须为对象，不能是字符串"
+          ],
+          "elapsed_seconds": 2.234
+        },
+        {
+          "status": "failed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 155,
+            "prompt_tokens": 6461,
+            "total_tokens": 6616,
+            "prompt_tokens_details": {
+              "cached_tokens": 6457
+            }
+          },
+          "errors": [
+            "zh[0]须为对象，不能是字符串; zh[1]须为对象，不能是字符串; en[0]须为对象，不能是字符串; en[1]须为对象，不能是字符串"
+          ],
+          "elapsed_seconds": 1.109
+        },
+        {
+          "status": "failed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 155,
+            "prompt_tokens": 6461,
+            "total_tokens": 6616,
+            "prompt_tokens_details": {
+              "cached_tokens": 6457
+            }
+          },
+          "errors": [
+            "zh[0]须为对象，不能是字符串; zh[1]须为对象，不能是字符串; en[0]须为对象，不能是字符串; en[1]须为对象，不能是字符串"
+          ],
+          "elapsed_seconds": 1.11
+        }
+      ]
+    },
+    {
+      "name": "S2-format-prompt-schema",
+      "run_id": "ca28cc73c6e642a4b48892b0c0c585d4",
+      "structured_output": true,
+      "planned": 3,
+      "passed": 3,
+      "prompt_sha256": "72dd7dca835cea2f7f8baf61ea0b79e3b95a4d5d9e03b32b504b13ed7d2a376f",
+      "rows": [
+        {
+          "status": "passed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 263,
+            "prompt_tokens": 6461,
+            "total_tokens": 6724,
+            "prompt_tokens_details": {
+              "cached_tokens": 6457
+            }
+          },
+          "errors": [],
+          "elapsed_seconds": 1.875
+        },
+        {
+          "status": "passed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 263,
+            "prompt_tokens": 6461,
+            "total_tokens": 6724,
+            "prompt_tokens_details": {
+              "cached_tokens": 6457
+            }
+          },
+          "errors": [],
+          "elapsed_seconds": 1.797
+        },
+        {
+          "status": "passed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 263,
+            "prompt_tokens": 6461,
+            "total_tokens": 6724,
+            "prompt_tokens_details": {
+              "cached_tokens": 6457
+            }
+          },
+          "errors": [],
+          "elapsed_seconds": 2.047
+        }
+      ]
+    },
+    {
+      "name": "S2-stability-a",
+      "run_id": "c387bd8f28a841bdb4d072de18e5b095",
+      "structured_output": true,
+      "planned": 5,
+      "passed": 5,
+      "prompt_sha256": "72dd7dca835cea2f7f8baf61ea0b79e3b95a4d5d9e03b32b504b13ed7d2a376f",
+      "rows": [
+        {
+          "status": "passed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 263,
+            "prompt_tokens": 6461,
+            "total_tokens": 6724,
+            "prompt_tokens_details": {
+              "cached_tokens": 6457
+            }
+          },
+          "errors": [],
+          "elapsed_seconds": 1.797
+        },
+        {
+          "status": "passed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 263,
+            "prompt_tokens": 6461,
+            "total_tokens": 6724,
+            "prompt_tokens_details": {
+              "cached_tokens": 6457
+            }
+          },
+          "errors": [],
+          "elapsed_seconds": 1.782
+        },
+        {
+          "status": "passed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 263,
+            "prompt_tokens": 6461,
+            "total_tokens": 6724,
+            "prompt_tokens_details": {
+              "cached_tokens": 6457
+            }
+          },
+          "errors": [],
+          "elapsed_seconds": 1.765
+        },
+        {
+          "status": "passed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 263,
+            "prompt_tokens": 6461,
+            "total_tokens": 6724,
+            "prompt_tokens_details": {
+              "cached_tokens": 6457
+            }
+          },
+          "errors": [],
+          "elapsed_seconds": 1.781
+        },
+        {
+          "status": "passed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 263,
+            "prompt_tokens": 6461,
+            "total_tokens": 6724,
+            "prompt_tokens_details": {
+              "cached_tokens": 6457
+            }
+          },
+          "errors": [],
+          "elapsed_seconds": 1.766
+        }
+      ]
+    },
+    {
+      "name": "S2-stability-b",
+      "run_id": "b04a4f98821248fdbcc4666571af5ce1",
+      "structured_output": true,
+      "planned": 5,
+      "passed": 5,
+      "prompt_sha256": "72dd7dca835cea2f7f8baf61ea0b79e3b95a4d5d9e03b32b504b13ed7d2a376f",
+      "rows": [
+        {
+          "status": "passed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 263,
+            "prompt_tokens": 6461,
+            "total_tokens": 6724,
+            "prompt_tokens_details": {
+              "cached_tokens": 6457
+            }
+          },
+          "errors": [],
+          "elapsed_seconds": 1.797
+        },
+        {
+          "status": "passed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 263,
+            "prompt_tokens": 6461,
+            "total_tokens": 6724,
+            "prompt_tokens_details": {
+              "cached_tokens": 6457
+            }
+          },
+          "errors": [],
+          "elapsed_seconds": 1.781
+        },
+        {
+          "status": "passed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 263,
+            "prompt_tokens": 6461,
+            "total_tokens": 6724,
+            "prompt_tokens_details": {
+              "cached_tokens": 6457
+            }
+          },
+          "errors": [],
+          "elapsed_seconds": 1.781
+        },
+        {
+          "status": "passed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 263,
+            "prompt_tokens": 6461,
+            "total_tokens": 6724,
+            "prompt_tokens_details": {
+              "cached_tokens": 6457
+            }
+          },
+          "errors": [],
+          "elapsed_seconds": 1.797
+        },
+        {
+          "status": "passed",
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 263,
+            "prompt_tokens": 6461,
+            "total_tokens": 6724,
+            "prompt_tokens_details": {
+              "cached_tokens": 6457
+            }
+          },
+          "errors": [],
+          "elapsed_seconds": 1.797
+        }
+      ]
+    }
+  ],
+  "stable": true,
+  "calls": 19,
+  "winning_mode": "prompt_and_schema"
+}

@@ -31,8 +31,60 @@ DEFAULT_ENDPOINT = 'http://127.0.0.1:8015'
 DEFAULT_MODEL = 'qwen3.5-2b-prompt-lab'
 MAX_BODY = 64 * 1024 * 1024
 CHECKS = {'json', 'contains', 'not_contains', 'regex', 'json_equals', 'allowed_ids', 'quotes', 'no_duplicate_paragraphs', 'similarity', 'account_warning'}
-DEFAULTS = {'temperature': 0, 'top_p': 1, 'max_tokens': -1, 'thinking': False, 'repeat': 1, 'seed': 42}
+DEFAULTS = {'temperature': 0, 'top_p': 1, 'max_tokens': -1, 'thinking': False, 'repeat': 1, 'seed': 42, 'structured_output': True}
 REPORT_IO = threading.RLock()
+
+
+def material_fingerprint(cases):
+    material = [{'id': c['id'], 'input': c['input'], 'media': [
+        {'type': a['type'], 'evidence_id': a.get('evidence_id'),
+         'sha256': a.get('sha256') or digest(base64.b64decode(a['data_uri'].split(',', 1)[1]))} for a in c['media']]} for c in cases]
+    return digest(json.dumps(material, ensure_ascii=False, sort_keys=True).encode('utf-8'))
+
+
+def account_schema(allowed_ids):
+    paragraph = {'type': 'object', 'properties': {'text': {'type': 'string', 'minLength': 1},
+                 'evidence_ids': {'type': 'array', 'items': {'type': 'string', 'enum': allowed_ids}, 'minItems': 1, 'maxItems': len(allowed_ids)}},
+                 'required': ['text', 'evidence_ids'], 'additionalProperties': False}
+    variants = []
+    for personal in (True, False):
+        properties = {'account_type': {'enum': ['personal'] if personal else ['business', 'unknown']},
+                      'basis': {'type': 'array', 'items': paragraph, 'minItems': 1, 'maxItems': 2}}
+        for key in ('zh', 'en'):
+            properties[key] = {'type': 'array', 'items': paragraph, 'minItems': 1 if personal else 0, 'maxItems': 2 if personal else 0}
+        variants.append({'type': 'object', 'properties': properties, 'required': list(properties), 'additionalProperties': False})
+    return {'anyOf': variants}
+
+
+def account_format_errors(value, allowed_ids):
+    errors = []
+    if not isinstance(value, dict):
+        return ['输出须为对象']
+    if set(value) != {'account_type', 'basis', 'zh', 'en'}:
+        errors.append('顶层只能包含account_type、basis、zh、en四个字段')
+    if not isinstance(value.get('account_type'), str) or value['account_type'] not in {'personal', 'business', 'unknown'}:
+        errors.append('缺少有效账号用途分类')
+    for key in ('basis', 'zh', 'en'):
+        parts = value.get(key)
+        if not isinstance(parts, list):
+            errors.append(key + '须为对象数组，不能是字符串')
+            continue
+        minimum, maximum = (1, 2) if key == 'basis' or value.get('account_type') == 'personal' else (0, 0)
+        if not minimum <= len(parts) <= maximum:
+            errors.append(key + f'段落数量须为{minimum}至{maximum}')
+        for position, part in enumerate(parts):
+            field = key + '[' + str(position) + ']'
+            if not isinstance(part, dict):
+                errors.append(field + '须为对象，不能是字符串')
+                continue
+            if set(part) != {'text', 'evidence_ids'}:
+                errors.append(field + '只能包含text和evidence_ids')
+            if not isinstance(part.get('text'), str) or not part['text'].strip():
+                errors.append(field + '.text须为非空正文')
+            ids = part.get('evidence_ids')
+            if not isinstance(ids, list) or not ids or len(ids) > len(allowed_ids) or any(not isinstance(i, str) or i not in allowed_ids for i in ids):
+                errors.append(field + '.evidence_ids须为非空数组且仅包含本批证据编号')
+    return errors
 
 
 def stamp():
@@ -132,6 +184,10 @@ class ModelClient:
                    'temperature': settings['temperature'], 'top_p': settings['top_p'],
                    'max_tokens': settings['max_tokens'], 'seed': settings['seed'],
                    'chat_template_kwargs': {'enable_thinking': settings['thinking']}}
+        contract = next((check for check in case.get('checks', []) if check['type'] == 'account_warning'), None)
+        if contract and settings.get('structured_output', True):
+            payload['response_format'] = {'type': 'json_schema', 'json_schema': {'name': 'account_warning', 'strict': True,
+                                          'schema': account_schema(contract['values'])}}
         return self.request('/v1/chat/completions', payload)
 
 
@@ -247,6 +303,8 @@ def validate_suite(suite, base=None, allow_paths=False):
         raise ValueError('max_tokens须为-1（最长）或1至32768')
     if type(settings['thinking']) is not bool:
         raise ValueError('thinking必须是布尔值')
+    if type(settings['structured_output']) is not bool:
+        raise ValueError('structured_output必须是布尔值')
     if type(settings['temperature']) not in (int, float) or not 0 <= settings['temperature'] <= 2:
         raise ValueError('temperature须为0至2')
     if type(settings['top_p']) not in (int, float) or not 0 < settings['top_p'] <= 1:
@@ -359,20 +417,8 @@ def evaluate_check(check, text):
                     'detail': f'{result["metric"]}: {result["score"]:.4f} / 阈值 {threshold:.4f}', **result}
         if kind == 'account_warning':
             value = parse_output(text)
-            if not isinstance(value, dict) or value.get('account_type') not in {'personal', 'business', 'unknown'}:
-                raise ValueError('缺少有效账号用途分类')
-            for key in ('basis', 'zh', 'en'):
-                parts = value.get(key)
-                if not isinstance(parts, list) or (key == 'basis' and not parts):
-                    raise ValueError(key + '须为数组，分类依据不能为空')
-                if key != 'basis' and bool(parts) != (value['account_type'] == 'personal'):
-                    raise ValueError('仅私人账号生成风险正文；非私人账号正文为空数组')
-                for part in parts:
-                    if not isinstance(part, dict) or not isinstance(part.get('text'), str) or not part['text'].strip():
-                        raise ValueError('正文/依据须有非空text')
-                    ids = part.get('evidence_ids')
-                    if not isinstance(ids, list) or not ids or any(identifier not in check['values'] for identifier in ids):
-                        raise ValueError('正文/依据证据编号为空或越界')
+            errors = account_format_errors(value, check['values'])
+            return {'type': kind, 'passed': not errors, 'detail': '; '.join(errors) if errors else '全部格式字段通过', 'errors': errors}
         elif kind == 'json':
             parse_output(text)
         elif kind in {'contains', 'not_contains'}:
@@ -522,7 +568,8 @@ def run_suite(suite, output_root=DEFAULT_OUTPUT, client=None, cancel=None, progr
                 row = {'prompt_name': prompt['name'], 'case_id': case['id'], 'repeat': repeat,
                        'system': prompt['system'], 'input': case['input'], 'status': 'pending',
                        'media': [{key: value for key, value in asset.items() if key != 'data_uri'} for asset in case['media']],
-                       'semantic_review': 'pending', 'assertions': case['checks'], 'notes': case['notes']}
+                       'semantic_review': 'pending', 'assertions': case['checks'], 'notes': case['notes'],
+                       'generation_contract': 'json_schema' if suite['settings']['structured_output'] and any(c['type'] == 'account_warning' for c in case['checks']) else 'prompt_only'}
                 rows.append(row)
                 work.append((row, prompt, case, repeat))
     report = {'run_id': run_id, 'created_at': stamp(), 'status': 'running', 'runner': process_identity(os.getpid()),
@@ -544,6 +591,7 @@ def run_suite(suite, output_root=DEFAULT_OUTPUT, client=None, cancel=None, progr
             row['input'] = case['input']
             row['assertions'] = case['checks']
             row['media'] = [{key: value for key, value in asset.items() if key != 'data_uri'} for asset in case['media']]
+            row['material_sha256'] = material_fingerprint([case])
         persist()
         for row, prompt, case, repeat in work:
             if cancel.is_set():
@@ -592,6 +640,35 @@ class LabState:
         self.lock = threading.Lock()
         self.active = None
         self.events = {}
+
+    def fixed_input(self):
+        manifest = self.output.parent / 'fixed-input.json'
+        if not manifest.is_file():
+            return None
+        info = load_json(manifest)
+        draft_id = info.get('draft_id', '')
+        if not re.fullmatch(r'[a-f0-9]{32}', draft_id):
+            raise ValueError('固定材料配置的draft_id无效')
+        draft = prompts.review_defaults(load_json(manifest.parent / 'drafts' / draft_id / 'draft.json'))
+        suite = validate_suite(draft['suite'])
+        if material_fingerprint(suite['cases']) != info.get('material_sha256'):
+            raise ValueError('固定图文材料指纹变化，停止运行')
+        if any(c['select_images'] or not c['media'] or any(a['type'] != 'image' for a in c['media']) for c in suite['cases']):
+            raise ValueError('固定图文须包含已确定图片，不能重新选图或仅文字')
+        draft['fixed_input'] = info
+        return draft
+
+    def check_fixed_input(self, suite):
+        draft = self.fixed_input()
+        if draft is None:
+            return
+        expected = validate_suite(draft['suite'])
+        if material_fingerprint(suite['cases']) != draft['fixed_input']['material_sha256']:
+            raise ValueError('本阶段固定图文材料，不能改成其他图片、文字或模拟用例；请重新载入固定输入')
+        if [c['checks'] for c in suite['cases']] != [c['checks'] for c in expected['cases']] or any(c['select_images'] for c in suite['cases']):
+            raise ValueError('本阶段固定格式验收，不更换检查或重新选图')
+        if any(suite['settings'][k] != expected['settings'][k] for k in ('temperature', 'top_p', 'thinking', 'max_tokens', 'structured_output')):
+            raise ValueError('格式稳定阶段运行参数已固定，请重新载入固定输入')
 
     def start(self, suite, optimization=None, prompt_config=None):
         with self.lock:
@@ -668,9 +745,16 @@ class LabHandler(BaseHTTPRequestHandler):
                 config = prompts.lab_config()
                 self.send({'prompts': config, 'sha256': digest(json.dumps(config, sort_keys=True, ensure_ascii=False).encode())})
             elif path == '/api/example':
+                fixed = self.server.lab.fixed_input()
+                if fixed:
+                    self.send(fixed['suite'])
+                    return
                 example = load_json(Path(__file__).with_name('data').joinpath('prompt-lab-example.json'))
                 self.send({'prompts': [{'name': 'anti-fraud-general', 'system': prompts.lab_config()['system']}],
                            'cases': example['cases'], 'settings': example.get('settings', DEFAULTS)})
+            elif path == '/api/fixed-input':
+                fixed = self.server.lab.fixed_input()
+                self.send({'available': fixed is not None, 'draft': fixed})
             elif path == '/api/runs':
                 self.send([load_json(file)['run_id'] for file in sorted(self.server.lab.output.glob('*/report.json'), key=lambda file: file.stat().st_mtime, reverse=True)[:50]])
             elif path.startswith('/api/runs/'):
@@ -713,6 +797,7 @@ class LabHandler(BaseHTTPRequestHandler):
             if path == '/api/optimize':
                 from prompt_optimizer import validate_options
                 suite = validate_suite(body['suite'])
+                self.server.lab.check_fixed_input(suite)
                 config = prompts.lab_config()
                 check_default_prompt(suite, config)
                 options = validate_options(suite, body.get('optimization', {}), config)
@@ -724,6 +809,7 @@ class LabHandler(BaseHTTPRequestHandler):
                 self.send(result if result is not None else {'error': '接口不存在'}, 200 if result is not None else 404)
             elif path == '/api/runs':
                 suite = validate_suite(body)
+                self.server.lab.check_fixed_input(suite)
                 check_default_prompt(suite, prompts.lab_config())
                 run_id = self.server.lab.start(suite)
                 self.send({'run_id': run_id}, 202)
@@ -767,6 +853,7 @@ def main():
         command.add_argument('--output', type=Path, default=DEFAULT_OUTPUT)
         if name in {'run', 'optimize'}:
             command.add_argument('--suite', type=Path, required=True)
+            command.add_argument('--experimental-input', action='store_true', help='显式使用非固定实验材料')
             if name == 'optimize':
                 command.add_argument('--rounds', type=int, default=3)
                 command.add_argument('--budget', type=int, default=30)
@@ -783,6 +870,8 @@ def main():
             else:
                 raw_suite = payload
             suite = validate_suite(raw_suite, args.suite.parent, allow_paths=True)
+            if not args.experimental_input:
+                LabState(args.endpoint, args.model, args.output).check_fixed_input(suite)
         except (OSError, ValueError, TypeError) as error:
             parser.error(str(error))
         client = ModelClient(args.endpoint, args.model)

@@ -1,0 +1,19 @@
+{
+  "fixed_input_defaults": {
+    "cases": 1,
+    "media": 5,
+    "text": 28,
+    "hash": "a9122dd29c38e91d176115d33e599288d626d3f5d9ff858f7eced47bba53b7cc",
+    "structured": true
+  },
+  "reload_unchanged": true,
+  "normal_page_never_loads_synthetic_text": true,
+  "review_gate_unchecked": true,
+  "format_pass_rate_display": "100%",
+  "schema_label_displayed": true,
+  "json_default_hidden": true,
+  "mobile_no_overflow": true,
+  "page_errors": [],
+  "write_requests": [],
+  "generation_calls": 0
+}

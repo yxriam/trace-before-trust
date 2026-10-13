@@ -150,6 +150,7 @@ def abstract_feedback(rows):
     return [{'status': row['status'], 'finish_reason': row.get('finish_reason'),
              'code_fence': row.get('text', '').strip().startswith('```'),
              'failed_checks': [check['type'] for check in row.get('checks', []) if not check['passed']],
+             'format_errors': [error for check in row.get('checks', []) if check['type'] == 'account_warning' for error in check.get('errors', [])],
              'similarity': [check.get('score') for check in row.get('checks', []) if check['type'] == 'similarity']}
             for row in rows]
 
