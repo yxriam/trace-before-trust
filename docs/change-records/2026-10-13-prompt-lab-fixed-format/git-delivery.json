@@ -1,0 +1,13 @@
+{
+  "source_commit": "c97a16be2799fe4cf7e33defd529f618307eb8b3",
+  "pushed": false,
+  "rollback_command": "git revert c97a16be2799fe4cf7e33defd529f618307eb8b3",
+  "program_tests_passed": 78,
+  "format_stability_passed": 10,
+  "format_stability_total": 10,
+  "live_api_format_passed": true,
+  "model_calls_total": 20,
+  "semantic_acceptance": false,
+  "private_materials_committed": false,
+  "runtime_loaded": true
+}
