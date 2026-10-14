@@ -1,0 +1,74 @@
+{
+  "source_run": "d833ff4020914b3ea069a5ad74dc694c",
+  "model": "qwen3.5-2b-prompt-lab",
+  "method": "local /tokenize add_special=false; no generation",
+  "baseline_full_prompt_tokens": 8707,
+  "baseline_model_text_tokens": 6687,
+  "non_text_and_template_remainder": 2020,
+  "system_text_tokens": 267,
+  "measurements": [
+    {
+      "variant": "current_pretty_json",
+      "text_tokens": 6687,
+      "saved_vs_current_text": 0,
+      "percent_of_current_full_input": 0.0,
+      "note": "Baseline model text; excludes images/system/template"
+    },
+    {
+      "variant": "compact_json",
+      "text_tokens": 5268,
+      "saved_vs_current_text": 1419,
+      "percent_of_current_full_input": 16.3,
+      "note": "Whitespace only; parsed JSON equal"
+    },
+    {
+      "variant": "tracking_removed_compact",
+      "text_tokens": 3619,
+      "saved_vs_current_text": 3068,
+      "percent_of_current_full_input": 35.24,
+      "note": "Remove only known tracking query keys; all post/photo/comment identifiers retained"
+    },
+    {
+      "variant": "source_table_compact",
+      "text_tokens": 3566,
+      "saved_vs_current_text": 3121,
+      "percent_of_current_full_input": 35.84,
+      "note": "Repeated URLs use R aliases with full URL present once in source table"
+    },
+    {
+      "variant": "tracking_and_source_table_compact",
+      "text_tokens": 2937,
+      "saved_vs_current_text": 3750,
+      "percent_of_current_full_input": 43.07,
+      "note": "Tracking removal plus shared URL table"
+    },
+    {
+      "variant": "empty_metadata_removed_compact",
+      "text_tokens": 5110,
+      "saved_vs_current_text": 1577,
+      "percent_of_current_full_input": 18.11,
+      "note": "Hypothetical contract: omitted means unknown; no facts removed"
+    }
+  ],
+  "url_occurrences": 46,
+  "unique_urls": 6,
+  "url_occurrences_with_tracking_removed": 13,
+  "metadata_field_tokens_approximate": {
+    "source_url": 1431,
+    "context": 144,
+    "date": 266,
+    "reposted": 168,
+    "published_at": 66,
+    "time_label": 167,
+    "time_source_url": 1509,
+    "time_source": 89,
+    "filename": 167,
+    "post_key": 110,
+    "related_fact_ids": 55,
+    "link_status": 35
+  },
+  "field_token_note": "Not additive due to token boundaries; prioritization only",
+  "current_generation_output_tokens": 213,
+  "changes_applied": false,
+  "new_generation_calls": 0
+}
