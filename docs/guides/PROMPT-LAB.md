@@ -166,10 +166,18 @@ select_images:6表示运行时由Qwen根据所有清洗事实及候选帖子来�
 
 ## 发布时间与全局证据编号（2026-10-13）
 
-新采集生成持久E_<32位UUID>/M_<32位UUID>，文档引用、模型和Schema使用完整ID；页面用display_label便于阅读，展开可复制，原模型响应不改。旧E数字/M数字兼容；旧采集导入按任务命名空间确定性迁移并保留legacy_id，重复载入不变。下载素材id/filename仍原值，和evidence_id分开。
+新采集生成持久E_<32位UUID>/M_<32位UUID>，存储引用使用完整ID；页面用display_label便于阅读，展开可复制。独立Prompt Lab自2026-10-14在模型请求边界改为本批E1/M1短编号（见下节），生产账号8002不在本次修改范围。旧E数字/M数字兼容；旧采集导入按任务命名空间确定性迁移并保留legacy_id，重复载入不变。下载素材id/filename仍原值，和evidence_id分开。
 
 date为原始发布时间兼容字段，published_at仅明确带时区datetime/epoch才有；time_label保留相对或原始显示，time_source/time_source_url用于追溯，captured_at为UTC采集时刻。原文事件日期与发表时间分开；没有看见的字段不补。旧配文头部有明确时间且对应唯一时可回补，标caption_header/linked_media来源，不修改原result.json，不拿新采集时刻伪造旧发布时间。
 
-当前同一28文字/5原图发布了UUID/时间新版，只有元数据和材料指纹变更，旧审核包/报告保留。Schema编号枚举来自本次实际全局ID，不硬编码个案答案；新编号单独完成3次及正式API1次格式通过，旧10次记录不替代新ID验收。语义正确仍需另做内容验收。
+同一28文字/5原图曾发布UUID/时间新版，只有元数据和材料指纹变更，旧审核包/报告保留。当时Schema枚举使用实际全局ID，单独完成3次及正式API1次格式通过。当前短编号版本另做验收，旧记录不替代新版本验收。语义正确仍需另做内容验收。
 
 生产账号接口已同步兼容：AccountFactInput显式保存可空时间、来源、上下文和转载标记；evidence_ids使用共用模式接受UUID与历史E数字，额外未知字段仍拒绝。共用collector/evidence_ids.py由sync-runtime.sh复制到GPU平铺目录。接口接收与元数据传递已用模拟推理验证，实际部署用OpenAPI与SHA核对，没有用新生产模型生成冒充接口验证。
+
+## 模型短编号（2026-10-14）
+
+Prompt Lab保存的审核材料和固定指纹仍使用全局UUID。每次发送时，由prompt_evidence.py按本批材料的固定顺序转换证据引用，E/M分别编号；相同材料得到相同E1/M1，混合历史编号时避开已有短编号。文字引用字段、媒体标签、允许列表、Schema枚举及引用检查统一使用短编号。只移除存储展示字段legacy_id/display_label；事实原文、引语、时间、来源和图片字节保持不变。映射表不发送给模型。
+
+报告的input仍为存储材料；evidence_transport.model_input才是实际发送的文字，model_media_ids为实际媒体标签，id_map为仅本地的短编号→原编号映射。raw_response与text保留模型原始短编号回答；resolved_output另存引用回映的结果，不补写正文或纠正非法编号。默认页面沿用易读标签及可复制UUID，展开全部JSON才查看这些记录。网页、CLI、自动改写及选图共用同一转换；选图先回映到实际媒体后冻结。
+
+同样28文字/5图、同提示词与采样设置，短编号2次直接生成＋1次正式接口均正常结束且格式通过。prompt_tokens从旧长编号11933降至8707（约27%）；其中也包含移除legacy_id/display_label的节省，不宣称全部来自UUID替换。此次只验格式与追溯，内容语义未验收。

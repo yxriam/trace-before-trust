@@ -28,6 +28,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'collector'))
 import evidence_ids  # noqa: E402
+import prompt_evidence  # noqa: E402
 DEFAULT_OUTPUT = ROOT / 'logs' / 'prompt-lab' / 'runs'
 DEFAULT_ENDPOINT = 'http://127.0.0.1:8015'
 DEFAULT_MODEL = 'qwen3.5-2b-prompt-lab'
@@ -173,6 +174,7 @@ class ModelClient:
         return models
 
     def generate(self, system, case, settings):
+        case, mapping = prompt_evidence.prepare(case)
         content = [{'type': 'text', 'text': case['input']}]
         for asset in case.get('media', []):
             if asset.get('evidence_id'):
@@ -190,7 +192,12 @@ class ModelClient:
         if contract and settings.get('structured_output', True):
             payload['response_format'] = {'type': 'json_schema', 'json_schema': {'name': 'account_warning', 'strict': True,
                                           'schema': account_schema(contract['values'])}}
-        return self.request('/v1/chat/completions', payload)
+        response = self.request('/v1/chat/completions', payload)
+        if mapping:
+            return {**response, '_local_evidence': {'id_map': mapping, 'model_input': case['input'],
+                    'model_media_ids': [a.get('evidence_id') for a in case.get('media', [])],
+                    'model_checks': case.get('checks', [])}}
+        return response
 
 
 def validate_suite(suite, base=None, allow_paths=False):
@@ -344,11 +351,17 @@ def select_suite_media(suite, client, config, cancel, records):
         try:
             response = client.generate(config['selector'], {'input': selection_input, 'media': []},
                                        {**suite['settings'], 'max_tokens': -1, 'thinking': False})
+            response, transport = prompt_evidence.unpack(response)
             record['raw_response'] = response
+            if transport:
+                record['evidence_transport'] = transport
             choice = response['choices'][0]
             if choice.get('finish_reason') != 'stop':
                 raise ValueError('选图输出未正常结束')
             selected = parse_output(choice['message']['content'])
+            if transport:
+                selected = prompt_evidence.restore(selected, transport['id_map'])
+                record['resolved_output'] = selected
             ids = selected.get('image_ids')
             allowed = {a['evidence_id']: a for a in case['media']}
             if not isinstance(ids, list) or not minimum <= len(ids) <= amount or any(not isinstance(i, str) or i not in allowed for i in ids) or len(set(ids)) != len(ids):
@@ -604,13 +617,22 @@ def run_suite(suite, output_root=DEFAULT_OUTPUT, client=None, cancel=None, progr
             try:
                 settings = {**suite['settings'], 'seed': suite['settings']['seed'] + repeat}
                 response = client.generate(prompt['system'], case, settings)
+                response, transport = prompt_evidence.unpack(response)
                 row['raw_response'] = response
+                if transport:
+                    row['evidence_transport'] = transport
                 choice = response['choices'][0]
                 row['text'] = choice['message'].get('content') or ''
                 row['reasoning'] = choice['message'].get('reasoning_content') or ''
                 row['finish_reason'] = choice.get('finish_reason')
                 row['usage'] = response.get('usage', {})
-                row['checks'] = [evaluate_check(check, row['text']) for check in case['checks']]
+                checks = transport['model_checks'] if transport else case['checks']
+                row['checks'] = [evaluate_check(check, row['text']) for check in checks]
+                if transport:
+                    try:
+                        row['resolved_output'] = prompt_evidence.restore(parse_output(row['text']), transport['id_map'])
+                    except (ValueError, TypeError) as error:
+                        row['checks'].append({'type': 'evidence_mapping', 'passed': False, 'detail': str(error)})
                 if not isinstance(row['text'], str) or not row['text'].strip():
                     raise ValueError('模型没有有效正文')
                 if row['finish_reason'] != 'stop':

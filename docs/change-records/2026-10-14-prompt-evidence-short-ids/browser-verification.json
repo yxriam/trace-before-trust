@@ -1,0 +1,16 @@
+{
+  "input": {
+    "images": 5,
+    "text": 28,
+    "stored_global": true
+  },
+  "run_id": "d833ff4020914b3ea069a5ad74dc694c",
+  "raw_json_hidden_by_default": true,
+  "short_ids_in_actual_input_and_raw_output": true,
+  "full_uuid_copy_verified": true,
+  "local_mapping_visible_in_expanded_json": true,
+  "mobile_no_overflow": true,
+  "page_errors": [],
+  "post_requests": [],
+  "extra_model_calls": 0
+}
