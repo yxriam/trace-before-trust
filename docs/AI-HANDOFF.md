@@ -1,8 +1,8 @@
 # 当前交接（Codex / Claude 共用）
 
-## 2026-12-15 Claude：Agent 按事实类型引用证据 AG04 + 评审留出集 JD04（模型已实测）
+## 2026-12-15 Claude：Agent 按事实类型引用证据 AG04 + 评审留出集 JD04（模型已实测；已提交 c979e2f，未推送）
 
-- `list_scenarios` 给每个场景带 `support`（发现 → 证据编号），`agent.grounding()` 要求每条计划引用场景所依赖发现的证据。实测（4B，评审 v14）：12 次 Agent 全部 ok、0 次退回，漏引关系帖子的问题消失。评审留出集（24 条，没参与调参，标签待用户复核）accuracy 0.875、kappa 0.75；调参集仍是 0.958。Agent 有据率 13/24 **不作结论**：同一条陈述换个编号判法会变（3 轮输出相同，1/8 条不同陈述判法不一致），现在 `agent_faithfulness()` 遇到这种情况不给分数，ROI 也不标为可引用。用户决定保留 v14 的“看望 = 住在那里”。下一步：发给评审的编号改成固定值后重测三项；Agent 的 why 只写证据里的事实；用户复核留出集标签。[记录](change-records/2026-12-15-agent-citation-holdout/记录.md)
+- `list_scenarios` 给每个场景带 `support`（发现 → 证据编号），`agent.grounding()` 要求每条计划引用场景所依赖发现的证据。实测（4B，评审 v14）：12 次 Agent 全部 ok、0 次退回，漏引关系帖子的问题消失。评审留出集（24 条，没参与调参，标签待用户复核）accuracy 0.875、kappa 0.75；调参集仍是 0.958。Agent 有据率 13/24 **不作结论**：同一条陈述换个编号判法会变（3 轮输出相同，1/8 条不同陈述判法不一致），现在 `agent_faithfulness()` 遇到这种情况不给分数，ROI 也不标为可引用。用户决定保留 v14 的“看望 = 住在那里”。c979e2f 连同它依赖的 Agent、网关、知识库、评审、ROI 及测试一起提交（32 个文件，干净导出后 43 项测试通过）；其余约 150 个改动文件仍未提交。分支领先远端 19 个提交，需在 Windows 上 `git push origin refactor/module-layout`（Cowork 里不能推送）。下一步：发给评审的编号改成固定值后重测三项；Agent 的 why 只写证据里的事实；用户复核留出集标签。[记录](change-records/2026-12-15-agent-citation-holdout/记录.md)
 
 ## 2026-12-01 Claude：工作台减法精修（未提交、未部署）
 
