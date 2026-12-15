@@ -1,0 +1,33 @@
+{
+  "note": "Hand-written natural-language questions (Chinese and English) with the corpus entries a reader would accept as the right answer. Written 2026-11-27 before any retrieval run; labels are not tuned on results.",
+  "queries": [
+    {"q": "骗子用我发在网上的视频克隆声音，给我妈打电话说出事了要钱", "relevant": ["ftc-voice-clone-family", "mps-ai-video-son-2026", "anz-au-code-word", "bnz-safe-words-2025", "fbi-ic3-genai-2024"]},
+    {"q": "Someone texted my dad from a new number pretending to be me and asked him to transfer money", "relevant": ["acma-hi-mum-2024", "acma-mum-label", "anz-nz-hi-mum-2025"]},
+    {"q": "朋友视频通话找我借钱，画面和声音都像他本人", "relevant": ["baotou-ai-friend-2023", "mps-ai-video-son-2026", "isc-ai-faceswap-2023"]},
+    {"q": "How can my family protect itself from AI voice cloning calls?", "relevant": ["anz-au-code-word", "bnz-safe-words-2025", "ftc-voice-clone-family"]},
+    {"q": "有人复制了我的 Facebook 主页，用我的头像向朋友借钱", "relevant": ["consumer-nz-cloned-profile", "nzpolice-fake-profiles-2016"]},
+    {"q": "My online boyfriend overseas says he has a medical emergency and needs money", "relevant": ["scamwatch-relationship-campaign", "scamwatch-relationship", "netsafe-romance"]},
+    {"q": "网上认识的对象从来不肯见面，还让我帮他转一笔钱", "relevant": ["scamwatch-relationship", "netsafe-romance", "scamwatch-relationship-campaign"]},
+    {"q": "How do I check whether a dating profile photo is fake?", "relevant": ["ftc-romance-ai"]},
+    {"q": "群里有老师带炒股，保证每月收益", "relevant": ["fma-pump-dump-2025", "fma-scam-basics", "fma-red-flags-2026", "fma-fake-platforms-2025"]},
+    {"q": "Facebook ad with a famous New Zealander recommending a crypto investment", "relevant": ["fma-impersonator-ads-2025"]},
+    {"q": "The trading website shows a profit but wants more fees before I can withdraw", "relevant": ["fma-fake-platforms-2025"]},
+    {"q": "自称银行反诈部门打电话，让我把钱转到安全账户", "relevant": ["anz-nz-phishing-safe-account-2024", "fma-number-spoof-bank", "anz-nz-number-spoof-2026"]},
+    {"q": "The caller ID showed my bank's real number and they asked for my two-factor code", "relevant": ["anz-nz-number-spoof-2026", "anz-nz-phishing-safe-account-2024"]},
+    {"q": "朋友发消息让我把刚收到的验证码转给他", "relevant": ["ncsc-ie-whatsapp-code-2024"]},
+    {"q": "My bank's support team contacted me on WhatsApp", "relevant": ["anz-nz-whatsapp-2026"]},
+    {"q": "客服说要帮我关闭会员服务，否则会一直扣费", "relevant": ["beijing-police-cs-refund-2025"]},
+    {"q": "Someone wants me to install remote access software to help with my investment", "relevant": ["ncsc-nz-investment-remote", "mps-top10-2026"]},
+    {"q": "做点赞任务赚佣金，但提现前要先充值", "relevant": ["ftc-task-scams-2024", "ftc-task-scams-2025", "mps-top10-2024", "mps-top10-2026"]},
+    {"q": "WhatsApp job offer to rate products online for commission", "relevant": ["ftc-task-scams-2025", "ftc-task-scams-2024"]},
+    {"q": "还没到新西兰，房东让我先签合同交押金", "relevant": ["nzpolice-rental-chinese-2024", "realestate-nz-deposit"]},
+    {"q": "A flatmate applicant paid too much bond and wants the difference refunded", "relevant": ["trademe-flatmates-2026", "kiwibank-marketplace"]},
+    {"q": "在 Marketplace 卖东西，买家发来 NZ Post 的收款链接", "relevant": ["nzpost-marketplace-2023"]},
+    {"q": "The buyer sent a screenshot showing they overpaid for my item", "relevant": ["kiwibank-marketplace", "trademe-flatmates-2026"]},
+    {"q": "警察打电话说我涉嫌洗钱，要求保密配合调查", "relevant": ["mps-fake-authority-2023"]},
+    {"q": "A loan app asks for a processing fee before releasing the loan", "relevant": ["mps-fake-loan-2024"]},
+    {"q": "A deepfake video of an FBI agent told me to file a complaint on a website", "relevant": ["ic3-fake-ic3-2026"]},
+    {"q": "卖家的主页是新建的，没有朋友也没有评价", "relevant": ["netsafe-facebook-trading", "kiwibank-marketplace"]},
+    {"q": "Check the payee name before paying a family member", "relevant": ["anz-nz-hi-mum-2025"]}
+  ]
+}

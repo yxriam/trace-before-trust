@@ -20,6 +20,7 @@ KIN = (
     ('哥哥或弟弟', r'哥哥|弟弟', r'brother'),
     ('祖母', r'奶奶|祖母', r'grandmother|grandma'),
     ('祖父', r'爷爷|祖父', r'grandfather|grandpa'),
+    ('伴侣', r'伴侣|对象|男朋友|女朋友', r'partner|boyfriend|girlfriend'),
 )
 INTERESTS = (
     ('唱歌', r'喜欢(?:唱歌|歌唱)|爱唱歌|(?:likes?|loves?|enjoys?) singing'),
@@ -69,7 +70,10 @@ def account_name(result, evidence):
         words = re.findall(r'[A-Za-z]{2,}',value)
         if 1<len(words)<=5 and len(value)<=60 and all(word.casefold() in slug for word in words):
             return value
-    return '这个账号'
+    # The page title is often just "Facebook"; the repeated post-author line is the owner's display name.
+    headers=[item['text'].strip() for item in evidence if item.get('context')=='post']
+    repeated=[value for value in dict.fromkeys(headers) if headers.count(value)>=2 and re.fullmatch(r'[A-Za-z]+(?: [A-Za-z]+){1,3}',value)]
+    return repeated[0] if repeated else '这个账号'
 
 
 def relation_matches(text, owner=''):
@@ -132,7 +136,9 @@ def subjects(evidence, result):
                 tail=segment[end-start:]
             for other,zh,en in KIN:
                 if other!=role:
-                    next_person=re.search(zh+r'|\b(?:'+en+r')\b',tail,re.I)
+                    # A word inside an email address (partner@…) is not another person.
+                    plain_tail=EMAIL.sub(lambda match:' '*len(match.group(0)),tail)
+                    next_person=re.search(zh+r'|\b(?:'+en+r')\b',plain_tail,re.I)
                     if next_person:
                         segment=segment[:end-start+next_person.start()]
                         tail=segment[end-start:]
@@ -176,7 +182,8 @@ def infer_purpose(evidence, result):
                 'reason':'主页有“数字内容创作者”标记，并有多条用同一显示名发布的照片或视频，综合判断是对外发布内容的创作者账号。',
                 'evidence_ids':[creators[0]['id']]+[item['id'] for item in posts[:2]]}
     kin=[item for item in evidence if original(item) and relation_matches(item['text'],name)]
-    education=[item for item in evidence if re.match(r'The University of |教育经历|就读于|毕业于|Studied at ',item['text'],re.I)]
+    education=[item for item in evidence if re.match(r'The University of |教育经历|就读于|毕业于|曾经就读|入读|Studied at |Went to |Studies at ',item['text'],re.I)
+               or (original(item) and re.search(r'\b(?:studying|study|studied)\s+at\s+(?:the\s+)?University\b|就读于|在.{1,20}大学(?:读|学习)',item['text'],re.I))]
     social=any(re.fullmatch(r'好友|添加好友|加好友|\d+\s*位好友|Friends',item['text'],re.I) for item in evidence)
     business=any(re.search(r'本店|本公司|本机构|官方账号|营业时间|business hours|official page',item['text'],re.I) for item in evidence)
     if kin and education and social and not creators and not business:
@@ -218,7 +225,7 @@ def media_for_subject(person, media):
 WORDS = {
     '母亲':'mother', '父亲':'father', '侄子':'nephew', '侄女':'niece',
     '外甥':'nephew', '外甥女':'niece', '侄子或外甥':'nephew', '侄女或外甥女':'niece',
-    '女儿':'daughter', '儿子':'son', '妻子':'wife', '丈夫':'husband',
+    '女儿':'daughter', '儿子':'son', '妻子':'wife', '丈夫':'husband', '伴侣':'partner',
     '姐姐或妹妹':'sister', '哥哥或弟弟':'brother', '姐姐':'older sister', '妹妹':'younger sister',
     '哥哥':'older brother', '弟弟':'younger brother', '祖母':'grandmother', '祖父':'grandfather',
     '唱歌':'singing', '跳舞':'dancing', '旅游':'travel', '园艺':'gardening', '阅读':'reading', '摄影':'photography',
@@ -281,11 +288,12 @@ def paragraphs(result, evidence, account, visible, rows, language='zh'):
         if person['interests']:
             text+=t(f'帖子说{role}喜欢'+join(person['interests'])+'。',f'The post says the {role} enjoys '+join(person['interests'])+'. ')
         if person['traits']:
-            text+=t(f'文字把{role}形容为“'+join(person['traits'])+'”，这是发帖者的描述。',f'The writer describes the {role} as “'+join(person['traits'])+'”. ')
+            # Normalized labels are not verbatim text, so they are never put in quotation marks.
+            text+=t(f'文字把{role}形容为'+join(person['traits'])+'，这是发帖者的描述。',f'The writer describes the {role} as '+join(person['traits'])+'. ')
         if person['descriptions']:
-            text+=t(f'帖子还说{role}“'+join(dict.fromkeys(person['descriptions']))+'”。',f'The writer also describes the {role} as “'+join(dict.fromkeys(person['descriptions']))+'”. ')
+            text+=t(f'帖子还说{role}'+join(dict.fromkeys(person['descriptions']))+'。',f'The writer also describes the {role} as '+join(dict.fromkeys(person['descriptions']))+'. ')
         if person['voice_descriptions']:
-            text+=t(f'原文形容{role}的声音“'+join(person['voice_descriptions'])+'”，这里引用文字描述，不是音频测量。',f'The text describes the {role}’s voice as “'+join(person['voice_descriptions'])+'”; this is a written description, not an audio measurement. ')
+            text+=t(f'文字形容{role}的声音'+join(person['voice_descriptions'])+'，这是文字描述，不是音频测量。',f'The text describes the {role}’s voice as '+join(person['voice_descriptions'])+'; this is a written description, not an audio measurement. ')
         media=media_for_subject(person,result.get('media',[]))
         person.update(media)
         if any(media.values()):
@@ -308,6 +316,9 @@ def paragraphs(result, evidence, account, visible, rows, language='zh'):
                        'The writer gives the address as “my email”: ' if own else 'An email appears without an explicit owner: ')+email+refs([item['id'] for item in items])+t('。','.'))
 
     safeguards={
+        'remote_relation':'Agree on a code word or a private check question with your partner. For any urgent money request, hang up and call back on the number you saved; a face and a voice on a video call are not proof.',
+        'investment_interest':'Do not join stock-tip groups started by strangers. Check any platform on the NZ FMA or US SEC register first. Never send money to a so-called mentor or install a trading app they choose.',
+        'birthday':'Make the birth date visible only to you. Do not use it in passwords or security answers. If a caller asks you to confirm it, hang up and call back on the official number.',
         'credentials':'If these are genuine credentials, remove or mask them and check the account through the original service. Verification codes should only be used for an action you initiated.',
         'location':'Limit disclosure of home details and live travel plans. Confirm changes or charges with the original booking provider or an existing contact.',
         'orders':'Mask the order number, barcode and personal fields. Start refund or support requests from the original order page.',
@@ -319,6 +330,9 @@ def paragraphs(result, evidence, account, visible, rows, language='zh'):
         'third_party_data':'If these are real customer or internal details, remove unnecessary fields. Use clearly identified official contact and incident-handling channels.',
     }
     outcomes={
+        'remote_relation':('冒充者可能借这些信息假扮伴侣紧急借钱，甚至配上伪造的声音或视频通话；两人分处两地时更难当面核实。','An impersonator could use these details to pose as the partner and ask for urgent money, even with a faked voice or video call; living apart makes in-person checks harder.'),
+        'investment_interest':('公开的投资兴趣可能招来荐股群、假投资平台或冒充导师的邀请，投入的钱可能无法取回。','A public interest in investing can attract stock-tip groups, fake trading platforms or fake mentors; money put in may never come back.'),
+        'birthday':('完整生日常被银行、运营商和找回密码用作核验信息；别人知道它，就可能冒充本人通过核验或猜中密码。','A full birth date is often used by banks, phone companies and password resets as a check; someone who knows it could pass as the owner or guess a password.'),
         'credentials':('若这些是真实凭据，被他人使用可能造成账户失控或资金损失。','If these are genuine credentials, misuse could compromise an account or cause financial loss.'),
         'location':('住宅细节或实时行程会扩大隐私暴露；联系者知道这些信息，也不能证明其身份。','Home details or live travel plans increase privacy exposure; knowing them does not verify a contact’s identity.'),
         'orders':('知道订单细节不等于客服身份；向未核实的收款人支付所谓售后费用，可能造成额外损失。','Knowing order details does not establish customer-support identity. Paying an unverified recipient for supposed support could cause additional loss.'),
@@ -329,7 +343,7 @@ def paragraphs(result, evidence, account, visible, rows, language='zh'):
         'transaction':('若自述属实，继续付款或提交敏感资料可能扩大已有损失；现有材料不能确认已发生的损失金额。','If the statement is accurate, further payment or disclosure could increase an existing loss. The material does not establish any actual loss amount.'),
         'third_party_data':('若字段属于真实客户或员工，不必要的公开会扩大他人的隐私暴露。','If the fields describe real customers or staff, unnecessary publication increases their privacy exposure.'),
     }
-    seen=set()
+    seen,shown=set(),0
     for row in rows:
         if not row.get('risk') or row['key'] not in safeguards:
             continue
@@ -343,7 +357,8 @@ def paragraphs(result, evidence, account, visible, rows, language='zh'):
         outcome=t(*outcomes[row['key']])
         safeguard=row['recommendation'] if not en else safeguards[row['key']]
         parts.append(quote+t('。可能的损失或暴露：',' Possible loss or exposure: ')+outcome+t(' 防范动作：',' What to do: ')+safeguard)
-        if len(seen)>=3:
+        shown+=1   # three risk paragraphs, not three evidence ids
+        if shown>=3:
             break
     if actions:
         parts.append(t('具体防范：','Concrete safeguards: ')+(' '.join(actions[:3])))

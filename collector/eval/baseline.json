@@ -1,0 +1,16 @@
+{
+  "note": "Floors for gate.py, set a little below measured runs (2026-11-27). Raise them when an improvement lands; never lower one to make a change pass without writing down why.",
+  "suites": {
+    "retrieval_keyword": {
+      "natural.bm25.hit@1": {"min": 0.86},
+      "natural.bm25.recall@3": {"min": 0.69},
+      "natural.bm25.mrr": {"min": 0.88},
+      "scenario_filtered.bm25.p@3": {"min": 0.69}
+    },
+    "retrieval": {
+      "natural.vector.mrr": {"min": 0.95},
+      "natural.hybrid.mrr": {"min": 0.91},
+      "scenario_filtered.hybrid.p@3": {"min": 0.69}
+    }
+  }
+}

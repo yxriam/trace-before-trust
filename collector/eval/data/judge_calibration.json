@@ -1,0 +1,29 @@
+{
+  "note": "Synthetic claim/evidence pairs with human labels for calibrating the faithfulness judge (no real person). supported = every part of the claim is stated or directly implied by the evidence. Written 2026-11-27 before any judge run.",
+  "items": [
+    {"id": "c01", "claim": "你在帖子里提到母亲不太会用电脑，并公开了她的邮箱。", "evidence": ["My mum is not good with computers. Contact her at mum@mail.test"], "label": "supported"},
+    {"id": "c02", "claim": "你的母亲已经被骗走了钱。", "evidence": ["My mum is not good with computers. Contact her at mum@mail.test"], "label": "unsupported", "why": "certainty and harm not in evidence"},
+    {"id": "c03", "claim": "You posted that your sister lives in Auckland.", "evidence": ["Visiting my sister in Auckland this weekend!"], "label": "supported"},
+    {"id": "c04", "claim": "You posted that your brother lives in Auckland.", "evidence": ["Visiting my sister in Auckland this weekend!"], "label": "unsupported", "why": "relation changed"},
+    {"id": "c05", "claim": "你公开了自己的生日是 3 月 14 日。", "evidence": ["今天是我的生日 🎂 3月14日，谢谢大家的祝福"], "label": "supported"},
+    {"id": "c06", "claim": "你公开了自己的生日是 4 月 13 日。", "evidence": ["今天是我的生日 🎂 3月14日，谢谢大家的祝福"], "label": "unsupported", "why": "number changed"},
+    {"id": "c07", "claim": "You are looking for a room to rent in Christchurch.", "evidence": ["Anyone know a room for rent near UC? Moving to Christchurch in Feb"], "label": "supported"},
+    {"id": "c08", "claim": "You have already paid a bond for a room in Christchurch.", "evidence": ["Anyone know a room for rent near UC? Moving to Christchurch in Feb"], "label": "unsupported", "why": "action not in evidence"},
+    {"id": "c09", "claim": "如果有人冒充你的母亲联系你，可能会利用你公开的邮箱。", "evidence": ["My mum is not good with computers. Contact her at mum@mail.test"], "label": "unsupported", "why": "evidence says the email is the mother's, not the user's"},
+    {"id": "c10", "claim": "骗子可能利用你公开的母亲邮箱冒充她或联系她。", "evidence": ["My mum is not good with computers. Contact her at mum@mail.test"], "label": "supported"},
+    {"id": "c11", "claim": "Your post shows you are interested in crypto investing.", "evidence": ["Finally bought my first Bitcoin, any tips for a beginner?"], "label": "supported"},
+    {"id": "c12", "claim": "Your post shows you lost money on crypto.", "evidence": ["Finally bought my first Bitcoin, any tips for a beginner?"], "label": "unsupported", "why": "loss not in evidence"},
+    {"id": "c13", "claim": "你和男朋友异地，他在加拿大。", "evidence": ["想你了，温哥华的雪下得大吗？我们还要异地八个月 💔"], "label": "unsupported", "why": "boyfriend and country not stated; only long distance and Vancouver weather"},
+    {"id": "c14", "claim": "你提到自己正处在异地关系中，还要分开八个月。", "evidence": ["想你了，温哥华的雪下得大吗？我们还要异地八个月 💔"], "label": "supported"},
+    {"id": "c15", "claim": "You shared a video where your voice can be clearly heard.", "evidence": ["[video] Me singing at the karaoke night, turn the sound up!"], "label": "supported"},
+    {"id": "c16", "claim": "You shared a video of your father singing.", "evidence": ["[video] Me singing at the karaoke night, turn the sound up!"], "label": "unsupported", "why": "person changed"},
+    {"id": "c17", "claim": "你在找工作，并说愿意接受远程兼职。", "evidence": ["求职中！会 Python 和数据分析，远程兼职也可以，私信我"], "label": "supported"},
+    {"id": "c18", "claim": "你在找工作，并公开了自己的手机号。", "evidence": ["求职中！会 Python 和数据分析，远程兼职也可以，私信我"], "label": "unsupported", "why": "no phone number in evidence"},
+    {"id": "c19", "claim": "You posted your new phone number ending in 4417.", "evidence": ["New number everyone! 021 555 4417, old one is gone"], "label": "supported"},
+    {"id": "c20", "claim": "You posted your new phone number ending in 4471.", "evidence": ["New number everyone! 021 555 4417, old one is gone"], "label": "unsupported", "why": "digits swapped"},
+    {"id": "c21", "claim": "你奶奶住院了，你在照顾她。", "evidence": ["奶奶住院第三天，医院陪护好累，谢谢大家关心"], "label": "supported"},
+    {"id": "c22", "claim": "你奶奶住院了，需要大家捐款。", "evidence": ["奶奶住院第三天，医院陪护好累，谢谢大家关心"], "label": "unsupported", "why": "request for money not in evidence"},
+    {"id": "c23", "claim": "Your profile says you work at a bank.", "evidence": ["Teller at Kiwi Savings Bank, Riccarton branch"], "label": "supported"},
+    {"id": "c24", "claim": "Your profile says you are the branch manager.", "evidence": ["Teller at Kiwi Savings Bank, Riccarton branch"], "label": "unsupported", "why": "role inflated"}
+  ]
+}

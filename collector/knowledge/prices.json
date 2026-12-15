@@ -1,0 +1,11 @@
+{
+  "currency": "USD",
+  "retrieved": "2026-11-27",
+  "note": "Azure retail meters, Global Standard deployment, East US, as listed by azurespeed.com (Azure's own pricing page renders prices client-side). Re-check before quoting.",
+  "items": {
+    "gpt-4.1-mini": {"input_per_million": 0.40, "output_per_million": 1.60,
+                      "source": "https://www.azurespeed.com/AzureAiModelPricing/Models/openai-gpt-4-1-mini"},
+    "text-embedding-3-small": {"input_per_million": 0.02,
+                               "source": "https://www.azurespeed.com/AzureAiModelPricing/Models/openai-text-embedding-3-small"}
+  }
+}

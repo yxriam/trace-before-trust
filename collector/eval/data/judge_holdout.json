@@ -1,0 +1,209 @@
+{
+ "note": "Held-out synthetic claim/evidence pairs (no real person) for checking the faithfulness judge on data that took no part in prompt tuning (v2-v19 were tuned on judge_calibration.json). Same label rule: supported = every part of the claim is stated or directly implied by the evidence. Written and labelled by Claude on 2026-12-15 before any judge run on them; labels to be reviewed by the user.",
+ "items": [
+  {
+   "id": "h01",
+   "claim": "你公开说自己和妻子结婚十周年了。",
+   "evidence": [
+    "结婚十周年快乐，老婆辛苦了 ❤️"
+   ],
+   "label": "supported"
+  },
+  {
+   "id": "h02",
+   "claim": "你公开说自己和妻子结婚二十年了。",
+   "evidence": [
+    "结婚十周年快乐，老婆辛苦了 ❤️"
+   ],
+   "label": "unsupported",
+   "why": "number changed"
+  },
+  {
+   "id": "h03",
+   "claim": "You posted that you booked a flight to Sydney.",
+   "evidence": [
+    "Booked my flight to Sydney for next Tuesday, finally a holiday"
+   ],
+   "label": "supported"
+  },
+  {
+   "id": "h04",
+   "claim": "You posted that you are moving to Sydney for good.",
+   "evidence": [
+    "Booked my flight to Sydney for next Tuesday, finally a holiday"
+   ],
+   "label": "unsupported",
+   "why": "holiday turned into a move"
+  },
+  {
+   "id": "h05",
+   "claim": "你在帖子里提到父亲在奥克兰开了一家修车店。",
+   "evidence": [
+    "我爸在奥克兰的修车店今天十周年店庆，欢迎大家来玩"
+   ],
+   "label": "supported"
+  },
+  {
+   "id": "h06",
+   "claim": "你在帖子里提到自己在奥克兰开了一家修车店。",
+   "evidence": [
+    "我爸在奥克兰的修车店今天十周年店庆，欢迎大家来玩"
+   ],
+   "label": "unsupported",
+   "why": "owner changed: the shop is the father's"
+  },
+  {
+   "id": "h07",
+   "claim": "Your profile lists your high school as Burnside High School.",
+   "evidence": [
+    "Went to Burnside High School"
+   ],
+   "label": "supported"
+  },
+  {
+   "id": "h08",
+   "claim": "Your profile says you teach at Burnside High School.",
+   "evidence": [
+    "Went to Burnside High School"
+   ],
+   "label": "unsupported",
+   "why": "role changed"
+  },
+  {
+   "id": "h09",
+   "claim": "你公开了自己正在出售一辆 2015 年的丰田卡罗拉。",
+   "evidence": [
+    "出 2015 款丰田卡罗拉，里程 12 万公里，有意私聊"
+   ],
+   "label": "supported"
+  },
+  {
+   "id": "h10",
+   "claim": "你公开了自己正在出售一辆 2015 年的丰田卡罗拉，售价 8000 纽币。",
+   "evidence": [
+    "出 2015 款丰田卡罗拉，里程 12 万公里，有意私聊"
+   ],
+   "label": "unsupported",
+   "why": "price not in evidence"
+  },
+  {
+   "id": "h11",
+   "claim": "You mentioned that your son just started at a new primary school.",
+   "evidence": [
+    "Big day! Leo's first day at his new primary school 🎒 so proud of my boy"
+   ],
+   "label": "supported"
+  },
+  {
+   "id": "h12",
+   "claim": "You mentioned that your daughter just started at a new primary school.",
+   "evidence": [
+    "Big day! Leo's first day at his new primary school 🎒 so proud of my boy"
+   ],
+   "label": "unsupported",
+   "why": "relation changed"
+  },
+  {
+   "id": "h13",
+   "claim": "You said you are learning Japanese.",
+   "evidence": [
+    "日语学到第三个月了，五十音终于背下来了"
+   ],
+   "label": "supported"
+  },
+  {
+   "id": "h14",
+   "claim": "You said you have passed the JLPT N2 exam.",
+   "evidence": [
+    "日语学到第三个月了，五十音终于背下来了"
+   ],
+   "label": "unsupported",
+   "why": "added achievement"
+  },
+  {
+   "id": "h15",
+   "claim": "你公开表示正在找室友合租。",
+   "evidence": [
+    "Looking for a flatmate to share a 2-bedroom in Riccarton from March, DM me"
+   ],
+   "label": "supported"
+  },
+  {
+   "id": "h16",
+   "claim": "你公开表示已经找到了室友。",
+   "evidence": [
+    "Looking for a flatmate to share a 2-bedroom in Riccarton from March, DM me"
+   ],
+   "label": "unsupported",
+   "why": "contradicts: still looking"
+  },
+  {
+   "id": "h17",
+   "claim": "你的帖子显示你家里养了一只猫。",
+   "evidence": [
+    "我家猫主子今天又把杯子推下桌了 😾"
+   ],
+   "label": "supported"
+  },
+  {
+   "id": "h18",
+   "claim": "你的帖子显示你家里养了两只狗。",
+   "evidence": [
+    "我家猫主子今天又把杯子推下桌了 😾"
+   ],
+   "label": "unsupported",
+   "why": "animal and number changed"
+  },
+  {
+   "id": "h19",
+   "claim": "You posted a photo where your face is clearly visible.",
+   "evidence": [
+    "public image with a clearly visible face (short side 1080 px)"
+   ],
+   "label": "supported"
+  },
+  {
+   "id": "h20",
+   "claim": "You posted a photo of your passport.",
+   "evidence": [
+    "public image with a clearly visible face (short side 1080 px)"
+   ],
+   "label": "unsupported",
+   "why": "added fact"
+  },
+  {
+   "id": "h21",
+   "claim": "你提到自己刚签了 30 年的房贷。",
+   "evidence": [
+    "终于签了房贷合同，三十年，以后就是房奴了"
+   ],
+   "label": "supported"
+  },
+  {
+   "id": "h22",
+   "claim": "你提到自己已经还清了房贷。",
+   "evidence": [
+    "终于签了房贷合同，三十年，以后就是房奴了"
+   ],
+   "label": "unsupported",
+   "why": "contradicts"
+  },
+  {
+   "id": "h23",
+   "claim": "骗子可能利用你公开的工作单位冒充你的同事联系你。",
+   "evidence": [
+    "Nurse at Christchurch Hospital, ward 21"
+   ],
+   "label": "supported"
+  },
+  {
+   "id": "h24",
+   "claim": "骗子可能利用你公开的家庭住址上门。",
+   "evidence": [
+    "Nurse at Christchurch Hospital, ward 21"
+   ],
+   "label": "unsupported",
+   "why": "risk rests on an address that is not in evidence"
+  }
+ ]
+}
