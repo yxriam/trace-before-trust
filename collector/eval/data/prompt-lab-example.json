@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "id": "synthetic-personal",
+      "input": "{\"facts\": [{\"id\": \"E1\", \"text\": \"这个账号记录个人日常生活。\", \"date\": \"缺失\"}, {\"id\": \"E2\", \"text\": \"帖子写道：陌生人要求我给验证码，我拒绝了。\", \"date\": \"缺失\"}], \"allowed_evidence_ids\": [\"E1\", \"E2\"]}",
+      "checks": [
+        {
+          "type": "account_warning",
+          "values": [
+            "E1",
+            "E2"
+          ]
+        },
+        {
+          "type": "quotes",
+          "sources": [
+            "这个账号记录个人日常生活。",
+            "帖子写道：陌生人要求我给验证码，我拒绝了。"
+          ]
+        }
+      ],
+      "notes": "合成示例，不是真实人物资料"
+    }
+  ],
+  "settings": {
+    "temperature": 0,
+    "top_p": 1,
+    "max_tokens": 2048,
+    "repeat": 1,
+    "seed": 42,
+    "thinking": false
+  }
+}

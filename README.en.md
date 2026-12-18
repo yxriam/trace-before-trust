@@ -1,6 +1,6 @@
 <div align="center">
 
-# Talking Head Lab
+# Trace Before Trust
 
 **One link shows what a social account exposes, what it could be faked into, and how to tell.**
 
@@ -8,7 +8,7 @@ A local lab for social-media deepfake attack and defence: **collect → social-e
 
 [中文](README.md) · [English](README.en.md)
 
-[![CI](https://github.com/yxriam/talking-head-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/yxriam/talking-head-lab/actions/workflows/ci.yml)
+[![CI](https://github.com/yxriam/trace-before-trust/actions/workflows/ci.yml/badge.svg)](https://github.com/yxriam/trace-before-trust/actions/workflows/ci.yml)
 ![Node](https://img.shields.io/badge/Node.js-%E2%89%A522.13-339933)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![Local first](https://img.shields.io/badge/data-stays%20local%20by%20default-1f6f54)
@@ -81,11 +81,12 @@ Send the video you just generated straight to detection. GenD, NPR, UCF, RECCE a
 
 ## What is different
 
-| | Common approach | Talking Head Lab |
+| | Common approach | Trace Before Trust |
 |---|---|---|
 | **Scope** | Crawlers, face animation tools and detectors are separate projects | Collection, analysis, generation and detection share one workbench; assets move between steps by resource ID |
 | **Where data goes** | Uploaded to cloud APIs | Collected data, the analysis model, generation and detection run on your machine by default; cloud options are opt-in |
 | **Risk analysis** | A risk score or a persona | Classify first, then analyse; each warning cites source text; no scores, personas or scam scripts |
+| **Grounding** | The model's own impression | Each scam scenario retrieves and cites public cases from the FMA, ANZ, FTC, China's Ministry of Public Security and others (type filter + BM25 + vector hybrid search); the outgoing query holds only scenario categories, so personal data stays on the machine |
 | **Collection results** | Only what was fetched | Downloaded, link-only and failed items are labelled separately, with source and time |
 | **Generation** | Tied to one model | Five portrait models behind one entry point, each with its own framing and duration limits |
 | **Detection** | One model says real or fake | Five models plus forensic indicators side by side, with thresholds, time ranges and "uncertain" |
@@ -98,8 +99,8 @@ In short: other projects answer "can it be done"; this one lets you **walk the w
 **Just look at the interface** (Node.js 22.13+ only, no GPU):
 
 ```powershell
-git clone https://github.com/yxriam/talking-head-lab.git
-cd talking-head-lab/web
+git clone https://github.com/yxriam/trace-before-trust.git
+cd trace-before-trust/web
 npm ci
 npm run dev -- --host 127.0.0.1 --port 3100
 ```
@@ -126,6 +127,7 @@ How each feature maps to code:
 | ② Risk analysis | `web/app/studio/AccountRiskReport.tsx` | `/crawl/jobs/{id}/analyze` | `collector/account_risk.py` → `account_story.py` → `account_llm.py` → `inference/local_account_model.py` | Windows rules + WSL model |
 | ③ Generate | `web/app/studio/Studio.tsx` | `/api/jobs` | `inference/server.py`, `generate.py`, `video_profiles.py`, `tokenhub.py` | WSL GPU · 8002 |
 | ④ Detect | `web/app/studio/Studio.tsx` | `/api/jobs` | `inference/detect.py`, `truthscan.py` | WSL GPU · 8002 |
+| ⑤ Case retrieval (RAG) | “Real cases like this” in the analysis | returned with ② | `collector/scam_kb.py` (ingest, retrieval, local/Azure switch), `collector/knowledge/` | Windows (Azure optional) |
 
 ```mermaid
 flowchart LR
@@ -137,7 +139,7 @@ flowchart LR
 ```
 
 ```text
-talking-head-lab/
+trace-before-trust/
 ├─ web/          workbench front end (React 19 + vinext)
 ├─ collector/    ① collection + ② analysis rules and bridge (Windows service)
 │  └─ eval/      model evaluation scripts and frozen cases for the analysis chain
@@ -177,6 +179,7 @@ Data shapes, API contracts and step-by-step extension notes for each module are 
 | How to change and test each module | [Development guide](docs/guides/DEVELOPMENT.en.md) |
 | What works today and what is still open | [Project status](docs/STATUS.md) |
 | Where the showcase assets come from | [Provenance](docs/showcase/PROVENANCE.md) |
+| Measured run time, cost and retrieval quality | [ROI](docs/ROI.md) |
 
 ## Responsible use
 

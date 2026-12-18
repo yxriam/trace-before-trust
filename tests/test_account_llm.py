@@ -103,8 +103,8 @@ class BridgeTests(unittest.TestCase):
         self.assertIn('DEMO1234',str(payload['draft']))
         self.assertNotIn('防范动作：',str(payload['draft']))
         self.assertNotIn('What to do:',str(payload['draft_en']))
-        self.assertEqual(payload['facts'],[{'id':'E1','text':'订单号：DEMO1234'},
-                                          {'id':'E2','text':'私人账号，个人生活记录'}])
+        self.assertEqual(payload['facts'],[{'id':'E1','text':'订单号：DEMO1234','source_url':'https://www.facebook.com/test/posts/1'},
+                                          {'id':'E2','text':'私人账号，个人生活记录','context':'profile_or_page'}])
 
 
 class LocalInferenceTests(unittest.TestCase):

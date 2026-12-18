@@ -1,0 +1,7 @@
+{
+  "collector/eval/prepare_prompt_review.py": "1cff48a640c43cd3d2ca5c0184247261a3d3317dfa4793175a56043b1d09a321",
+  "collector/eval/prompt_lab.html": "e520497207643b41643c53bc02ca5a155cd230479e4b33a6972bc2329439177b",
+  "tests/test_prompt_review.py": "d404bee3e8c3711548231cbb33cb2d631fd95b7e71ad7da675c7e63e87133c17",
+  "docs/guides/PROMPT-LAB.md": "8ed914142963f70e5f873c4c20be688f65d6d184d1f91666f956c33d3a07da0b",
+  "docs/specs/prompt-lab-collected-input.md": "3246e57ed846b48c8df40ad8271d9462d7c0602f735946584399bcfd4a59a1ce"
+}

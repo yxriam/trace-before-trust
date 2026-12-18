@@ -1,0 +1,10 @@
+{
+  "checked_files": [
+    "collector/eval/prepare_prompt_review.py",
+    "collector/eval/prompt_optimizer.py",
+    "collector/eval/prompt_lab.html",
+    "collector/eval/prompts.json",
+    "logs/prompt-lab/drafts/b2a412f9786a40e6ac4f8722869606cc/draft.json"
+  ],
+  "remaining_former_fraud_goals": []
+}

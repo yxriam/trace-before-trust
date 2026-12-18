@@ -1,0 +1,42 @@
+{
+  "head": "d39ca24465414618af015fec77c028a97aed0d69",
+  "git_status": [
+    " M collector/eval/eval_account_scene_cards.py",
+    " M collector/eval/eval_account_scene_sentences.py",
+    " M collector/eval/eval_ray_single_language.py",
+    " M collector/eval/eval_ray_single_paragraph.py",
+    " M collector/eval/prompt_lab.html",
+    " M collector/eval/prompt_lab.py",
+    " M docs/AI-HANDOFF.md",
+    " M docs/STATUS.md",
+    " M docs/guides/PROMPT-LAB.md",
+    " M tests/test_prompt_lab.py",
+    "?? collector/eval/prepare_prompt_review.py",
+    "?? collector/eval/prompt_optimizer.py",
+    "?? collector/eval/prompt_similarity.py",
+    "?? collector/eval/prompt_store.py",
+    "?? collector/eval/prompts.json",
+    "?? collector/eval/prompts.py",
+    "?? docs/change-records/2026-10-10-prompt-auto-rewrite/",
+    "?? docs/specs/prompt-auto-rewrite.md",
+    "?? tests/test_prompt_optimizer.py",
+    "?? tests/test_prompt_review.py"
+  ],
+  "sha256": {
+    "collector/eval/prompt_lab.py": "0de88c0f40d648da977b767f6616ca91512348372baba7c24607ed381a170e56",
+    "collector/eval/prompt_lab.html": "38f2bcb222be3959097781a95668e71175a4de49262b8cd5563b572db33fd1c7",
+    "collector/eval/prompt_optimizer.py": "b5610544c5dbaf0ad163b005a01a02f92e03c744c293138b16e94a56f8e5796a",
+    "collector/eval/prepare_prompt_review.py": "a1b660840b844b117b897658f7685f48cf3bfeea9f1f7600900e97fe1138c944",
+    "collector/eval/prompts.py": "2f00ea60993a6b552c06f147da9c7ab47b855655b7d93e2462b074acffc37671",
+    "collector/eval/prompts.json": "f28f865d38e16d89261935174099aefebd61f84acca4a73d6adca7bc6f9a4523",
+    "collector/eval/prompt_store.py": "794f62e774a1a074d9ca025203bb081ef1a650327d09d349e988f88d64ae72cd",
+    "collector/eval/data/prompt-lab-example.json": "fba1ae28e74d2c669135ce97dff68ac19c54fd053c0bb24867ffe3a1f73b78a4",
+    "tests/test_prompt_optimizer.py": "a3a2a176b8fbdef4ad254c5a7fc900f138695b30cb1d7cc57eb29bca921ea129",
+    "tests/test_prompt_lab.py": "014bd4dc78bdec3a3192a08ad61dbe21b915ae01275080978bc801a00657fec5",
+    "tests/test_prompt_review.py": "d27843bff7f0759a5a84f1228c2ca0a48c532cd7e294b5c1427d3835e36ca308",
+    "docs/guides/PROMPT-LAB.md": "a41ff35b0d3507154a8abd5f93ee36902f681000870f8024243707f9896cb1a6",
+    "docs/AI-HANDOFF.md": "5f0cd92a75ab4af61c511461ae05a5145a493c9501812d6f77e9526beb47e177",
+    "docs/STATUS.md": "1f80ff5aa9d0311c05d1347c7ff08a423b1025e52e3481794c1052e1a9af931c",
+    ".gitignore": "12fb6f0998c7e9e4b1bc3141af80ab02d9588eab71eb1b14a9c3ee90405d5fe7"
+  }
+}

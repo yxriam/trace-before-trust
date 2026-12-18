@@ -1,0 +1,70 @@
+{
+  "ready": true,
+  "model": "qwen3.5-2b-prompt-lab",
+  "endpoint": "http://127.0.0.1:8015",
+  "active": null,
+  "metadata": {
+    "models": [
+      {
+        "name": "qwen3.5-2b-prompt-lab",
+        "model": "qwen3.5-2b-prompt-lab",
+        "modified_at": "",
+        "size": "",
+        "digest": "",
+        "type": "model",
+        "description": "",
+        "tags": [
+          ""
+        ],
+        "capabilities": [
+          "completion",
+          "multimodal"
+        ],
+        "parameters": "",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "",
+          "families": [
+            ""
+          ],
+          "parameter_size": "",
+          "quantization_level": ""
+        }
+      }
+    ],
+    "object": "list",
+    "data": [
+      {
+        "id": "qwen3.5-2b-prompt-lab",
+        "aliases": [
+          "qwen3.5-2b-prompt-lab"
+        ],
+        "tags": [],
+        "object": "model",
+        "architecture": {
+          "input_modalities": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output_modalities": [
+            "text"
+          ]
+        },
+        "created": 1791551315,
+        "owned_by": "llamacpp",
+        "meta": {
+          "vocab_type": 2,
+          "n_vocab": 248320,
+          "n_ctx": 32768,
+          "n_ctx_train": 262144,
+          "n_embd": 2048,
+          "n_params": 1881825088,
+          "size": 2001050880,
+          "ftype": "Q8_0"
+        }
+      }
+    ]
+  }
+}

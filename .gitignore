@@ -125,3 +125,6 @@ facebook_state.json
 # Local agent metadata; shared AGENTS/CLAUDE/Cursor rules remain eligible.
 /.codex/
 /.agents/
+
+# Prompt editing backups are local history, never runtime defaults.
+/collector/eval/.prompt-history/

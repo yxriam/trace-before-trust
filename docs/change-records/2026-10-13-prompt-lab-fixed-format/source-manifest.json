@@ -1,0 +1,16 @@
+{
+  "code_sha256": {
+    "collector/eval/prompts.json": "74b1fb9f5ef0a45ff9b7a2084882bff91d2a8d6626ec4f2df8b97b3fb025468e",
+    "collector/eval/prompt_lab.py": "0ace7771ef823bc1b0fd66015f32fd61bf813bbc4d034b5a419ccd22cb048dab",
+    "collector/eval/prompt_lab.html": "fcef3996c9e00097f8167a1461ff72fcbb6aab5eb206855269d0588eea45a341",
+    "collector/eval/prompt_optimizer.py": "a7778ac1db2d9368d1be848358ba607a314337a9cc594c188f7e1b678f113968",
+    "tests/test_prompt_fixed_format.py": "61f6e9034a54227af4e16bb7d5945cd646230bba6dd14e371f840f5a4a058b86"
+  },
+  "material_sha256": "a9122dd29c38e91d176115d33e599288d626d3f5d9ff858f7eced47bba53b7cc",
+  "source_sha256_unchanged": true,
+  "image_count": 5,
+  "text_count": 28,
+  "semantic_acceptance": false,
+  "independent_review_performed": false,
+  "private_materials_committed": false
+}

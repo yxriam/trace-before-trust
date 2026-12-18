@@ -1,0 +1,19 @@
+{
+  "code_sha256": {
+    "collector/eval/prompt_lab.py": "08b224b7f8f07e48a087d4d31a93761ee14f1e0c2314beeba54234c8d7458b28",
+    "collector/eval/prompt_lab.html": "ad21d33f432a6c8279bc80b0eebfdfda66076621c9ee1e15d2dfaf6bcf014a81",
+    "collector/eval/prompt_optimizer.py": "b44cc349ff696f08abc815bf20630f0dac01d3ad1d25a8e30b955216bdf17d19",
+    "collector/eval/prepare_prompt_review.py": "60cf1ac3316617cb9567cc702f238eabb92cc931f9a576654fc44735bc659449",
+    "collector/eval/prompts.py": "964c2f2c2fbe0ce9299cf5ca270b7a71d235870dff58179c45988843a7e34d41",
+    "collector/eval/prompts.json": "c4a59eabaef093c2d1b50c130a9661f41ce24789b7b6d83a0139c2fd3fb509cb",
+    "inference/install/prompt-lab-runtime.sh": "5df09c9f87ea831c5db54b56b096e94f69a88a69e408b1d3b33eb61e99e10984",
+    "tests/test_prompt_multi_image.py": "04562d3590d1e2bb93cd513b0745b3c80b3c1e9e92012cbb9d1685e80bc1a7c2",
+    "tests/test_prompt_review.py": "e6d32b07052321b3513567446dd26f896442c085defb8c0ac04fb66adfb868c0"
+  },
+  "source_sha256_unchanged": true,
+  "private_materials_committed": false,
+  "independent_review_performed": false,
+  "model_semantic_acceptance": false,
+  "actual_model_images": 5,
+  "user_optimization_started": false
+}

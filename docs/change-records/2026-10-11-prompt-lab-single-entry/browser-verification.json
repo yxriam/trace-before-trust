@@ -1,0 +1,18 @@
+{
+  "single_entry": true,
+  "editor_fields": 4,
+  "system_locked_goal_from_config": true,
+  "default_only_display": true,
+  "restored_draft": {
+    "cases": 12,
+    "media": 11,
+    "facts": 22
+  },
+  "all_originals_downloadable": true,
+  "mobile_no_overflow": true,
+  "page_errors": [],
+  "post_requests": [],
+  "qwen_generation_calls": 0,
+  "asr_calls": 0,
+  "true_model_semantics_tested": false
+}

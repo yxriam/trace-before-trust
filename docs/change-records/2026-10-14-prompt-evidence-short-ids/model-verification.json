@@ -1,0 +1,39 @@
+{
+  "run_id": "1ee37fb22ee543fab7af76a318196985",
+  "material_sha256": "12a2853edd46ebd70d2bdf7de060c696fcab686b3a668c6ec783fb1f8aa4e421",
+  "status": "completed",
+  "rows": [
+    {
+      "status": "passed",
+      "finish_reason": "stop",
+      "usage": {
+        "completion_tokens": 213,
+        "prompt_tokens": 8707,
+        "total_tokens": 8920,
+        "prompt_tokens_details": {
+          "cached_tokens": 272
+        }
+      },
+      "material_sha256": "12a2853edd46ebd70d2bdf7de060c696fcab686b3a668c6ec783fb1f8aa4e421",
+      "mapping_count": 34,
+      "check_pass": true,
+      "error": null
+    },
+    {
+      "status": "passed",
+      "finish_reason": "stop",
+      "usage": {
+        "completion_tokens": 213,
+        "prompt_tokens": 8707,
+        "total_tokens": 8920,
+        "prompt_tokens_details": {
+          "cached_tokens": 8703
+        }
+      },
+      "material_sha256": "12a2853edd46ebd70d2bdf7de060c696fcab686b3a668c6ec783fb1f8aa4e421",
+      "mapping_count": 34,
+      "check_pass": true,
+      "error": null
+    }
+  ]
+}

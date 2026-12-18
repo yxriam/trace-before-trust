@@ -1,0 +1,9 @@
+{
+  "scripts/auto-commit-prompt-lab.cmd": "c2559d678dc798cf74170d54f2f71f568b07d6ab68a98fdf892b2fedf872652f",
+  "scripts/auto-commit-prompt-lab.ps1": "b9c9c4c5b7a49109a7709dc3ecc8cdb85597a619604141ffe40842be96c01cd8",
+  "scripts/auto-commit-prompt-lab.py": "fd5cac24285f5efc11492d04f15b1e3744214ca74c67a855af887637e3738485",
+  "tests/test_auto_commit_prompt_lab.py": "a37d4e4cedd334a881fec944080ac351e79d1c07ddd1e19cdb678adf4992112d",
+  "Prompt-Lab.code-workspace": "a0f9827ed5ec4af7b4f029387fb0bea793edaecafe3fd3d845c3d6a82618fe8c",
+  "docs/guides/PROMPT-LAB.md": "abd9ffbb2d480adc1152da1e7b456dcc277be1569a68b7f1ad640cbd41e42c6b",
+  "docs/specs/prompt-lab-auto-commit.md": "28ea474889c1712bebdbd90fbf13018c377e94c9d5ea115d7893ca86154a9384"
+}

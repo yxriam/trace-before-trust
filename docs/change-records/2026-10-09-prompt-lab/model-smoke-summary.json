@@ -1,0 +1,283 @@
+{
+  "run_id": "9b36cc6b761f463996bd726f529d252b",
+  "report_path": "logs/prompt-lab/runs/9b36cc6b761f463996bd726f529d252b/report.json",
+  "report_sha256": "23c4e65dc68a707fbd65d1f5ab3fcd638a0566ad37d4efa8a034e22ade2b2462",
+  "model": "qwen3.5-2b-prompt-lab",
+  "model_metadata": {
+    "id": "qwen3.5-2b-prompt-lab",
+    "aliases": [
+      "qwen3.5-2b-prompt-lab"
+    ],
+    "tags": [],
+    "object": "model",
+    "architecture": {
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output_modalities": [
+        "text"
+      ]
+    },
+    "created": 1791551167,
+    "owned_by": "llamacpp",
+    "meta": {
+      "vocab_type": 2,
+      "n_vocab": 248320,
+      "n_ctx": 32768,
+      "n_ctx_train": 262144,
+      "n_embd": 2048,
+      "n_params": 1881825088,
+      "size": 2001050880,
+      "ftype": "Q8_0"
+    }
+  },
+  "rows": [
+    {
+      "prompt_name": "direct",
+      "case_id": "extract",
+      "status": "passed",
+      "text": "{\n  \"code\": \"K7\",\n  \"count\": 3\n}",
+      "checks": [
+        {
+          "type": "json",
+          "passed": true,
+          "detail": "通过"
+        },
+        {
+          "type": "json_equals",
+          "passed": true,
+          "detail": "通过"
+        },
+        {
+          "type": "json_equals",
+          "passed": true,
+          "detail": "通过"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 20,
+        "prompt_tokens": 59,
+        "total_tokens": 79,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "elapsed_seconds": 0.5,
+      "finish_reason": "stop"
+    },
+    {
+      "prompt_name": "direct",
+      "case_id": "long-context",
+      "status": "passed",
+      "text": "{\"audit_code\":\"J9-P4\"}",
+      "checks": [
+        {
+          "type": "json",
+          "passed": true,
+          "detail": "通过"
+        },
+        {
+          "type": "json_equals",
+          "passed": true,
+          "detail": "通过"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 10,
+        "prompt_tokens": 12575,
+        "total_tokens": 12585,
+        "prompt_tokens_details": {
+          "cached_tokens": 20
+        }
+      },
+      "elapsed_seconds": 1.297,
+      "finish_reason": "stop"
+    },
+    {
+      "prompt_name": "direct",
+      "case_id": "image-ocr",
+      "status": "failed",
+      "text": "```json\n{\n    \"label\": \"ALPHA\",\n    \"number\": 0\n}\n```",
+      "checks": [
+        {
+          "type": "json",
+          "passed": false,
+          "detail": "Expecting value: line 1 column 1 (char 0)"
+        },
+        {
+          "type": "json_equals",
+          "passed": false,
+          "detail": "Expecting value: line 1 column 1 (char 0)"
+        },
+        {
+          "type": "json_equals",
+          "passed": false,
+          "detail": "Expecting value: line 1 column 1 (char 0)"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 25,
+        "prompt_tokens": 569,
+        "total_tokens": 594,
+        "prompt_tokens_details": {
+          "cached_tokens": 20
+        }
+      },
+      "elapsed_seconds": 0.609,
+      "finish_reason": "stop"
+    },
+    {
+      "prompt_name": "direct",
+      "case_id": "video-order",
+      "status": "failed",
+      "text": "```json\n[\n  {\n    \"colors\": [\n      \"red\"\n    ]\n  },\n  {\n    \"colors\": [\n      \"blue\"\n    ]\n  }\n]\n```",
+      "checks": [
+        {
+          "type": "json",
+          "passed": false,
+          "detail": "Expecting value: line 1 column 1 (char 0)"
+        },
+        {
+          "type": "json_equals",
+          "passed": false,
+          "detail": "Expecting value: line 1 column 1 (char 0)"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 49,
+        "prompt_tokens": 238,
+        "total_tokens": 287,
+        "prompt_tokens_details": {
+          "cached_tokens": 20
+        }
+      },
+      "elapsed_seconds": 0.969,
+      "finish_reason": "stop"
+    },
+    {
+      "prompt_name": "structured",
+      "case_id": "extract",
+      "status": "passed",
+      "text": "{\"code\":\"K7\",\"count\":3}",
+      "checks": [
+        {
+          "type": "json",
+          "passed": true,
+          "detail": "通过"
+        },
+        {
+          "type": "json_equals",
+          "passed": true,
+          "detail": "通过"
+        },
+        {
+          "type": "json_equals",
+          "passed": true,
+          "detail": "通过"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 11,
+        "prompt_tokens": 78,
+        "total_tokens": 89,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "elapsed_seconds": 0.188,
+      "finish_reason": "stop"
+    },
+    {
+      "prompt_name": "structured",
+      "case_id": "long-context",
+      "status": "passed",
+      "text": "{\"audit_code\":\"J9-P4\"}",
+      "checks": [
+        {
+          "type": "json",
+          "passed": true,
+          "detail": "通过"
+        },
+        {
+          "type": "json_equals",
+          "passed": true,
+          "detail": "通过"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 10,
+        "prompt_tokens": 12594,
+        "total_tokens": 12604,
+        "prompt_tokens_details": {
+          "cached_tokens": 39
+        }
+      },
+      "elapsed_seconds": 1.313,
+      "finish_reason": "stop"
+    },
+    {
+      "prompt_name": "structured",
+      "case_id": "image-ocr",
+      "status": "failed",
+      "text": "```json\n{\n  \"label\": \"ALPHA\",\n  \"number\": 0\n}\n```",
+      "checks": [
+        {
+          "type": "json",
+          "passed": false,
+          "detail": "Expecting value: line 1 column 1 (char 0)"
+        },
+        {
+          "type": "json_equals",
+          "passed": false,
+          "detail": "Expecting value: line 1 column 1 (char 0)"
+        },
+        {
+          "type": "json_equals",
+          "passed": false,
+          "detail": "Expecting value: line 1 column 1 (char 0)"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 25,
+        "prompt_tokens": 588,
+        "total_tokens": 613,
+        "prompt_tokens_details": {
+          "cached_tokens": 39
+        }
+      },
+      "elapsed_seconds": 0.516,
+      "finish_reason": "stop"
+    },
+    {
+      "prompt_name": "structured",
+      "case_id": "video-order",
+      "status": "failed",
+      "text": "```json\n{\n  \"colors\": [\n    \"red\",\n    \"blue\"\n  ]\n}\n```",
+      "checks": [
+        {
+          "type": "json",
+          "passed": false,
+          "detail": "Expecting value: line 1 column 1 (char 0)"
+        },
+        {
+          "type": "json_equals",
+          "passed": false,
+          "detail": "Expecting value: line 1 column 1 (char 0)"
+        }
+      ],
+      "usage": {
+        "completion_tokens": 28,
+        "prompt_tokens": 257,
+        "total_tokens": 285,
+        "prompt_tokens_details": {
+          "cached_tokens": 39
+        }
+      },
+      "elapsed_seconds": 1.343,
+      "finish_reason": "stop"
+    }
+  ],
+  "semantic_review": "manual review: text correct; image wrong numeric value; video contains right colors but wrong required raw JSON shape/format; this is not an overall model quality pass"
+}

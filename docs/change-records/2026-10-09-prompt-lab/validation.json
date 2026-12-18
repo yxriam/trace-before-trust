@@ -1,0 +1,15 @@
+{
+  "ast_checked": 3,
+  "shell_syntax_checked": 2,
+  "shell_line_endings": "LF",
+  "local_links_checked": 11,
+  "links_valid": true,
+  "program_tests": 21,
+  "real_generation_calls": 10,
+  "objective_matrix_success": 4,
+  "objective_matrix_total": 8,
+  "human_semantic_review_not_automated": true,
+  "claude_review_performed": false,
+  "production_account_model_changed": false,
+  "live_cli_owner_regression": true
+}

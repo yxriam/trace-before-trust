@@ -1,0 +1,7 @@
+{
+  "changed_materials_rejected": true,
+  "status_code": 400,
+  "error": "本阶段固定图文材料，不能改成其他图片、文字或模拟用例；请重新载入固定输入",
+  "model_generation_calls": 0,
+  "active_task": null
+}

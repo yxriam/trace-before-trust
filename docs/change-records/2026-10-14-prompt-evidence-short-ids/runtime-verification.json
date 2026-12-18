@@ -1,0 +1,32 @@
+{
+  "service_ready": true,
+  "active": null,
+  "model": "qwen3.5-2b-prompt-lab",
+  "live_html_matches_workspace": true,
+  "same_system": true,
+  "same_material_input": true,
+  "same_media_bytes_and_order": true,
+  "same_sampling_parameters": true,
+  "persistent_material_sha256": "12a2853edd46ebd70d2bdf7de060c696fcab686b3a668c6ec783fb1f8aa4e421",
+  "original_collection_sha256": "babe9844119de3d6a886d03ee61d3408d11f90873043b6ba31c685fff43d50d0",
+  "model_map_not_sent": true,
+  "facts_preserved_excluding_storage_labels": true,
+  "raw_response_unmodified": true,
+  "program_tests": 87,
+  "real_model_calls": 3,
+  "real_model_format_pass": 3,
+  "previous_prompt_tokens": 11933,
+  "current_prompt_tokens": 8707,
+  "input_token_reduction": 0.270343,
+  "token_note": "UUID aliases plus removal of legacy_id/display_label; not UUID-only attribution",
+  "production_8002_modified": false,
+  "semantic_quality_accepted": false,
+  "source_sha256": {
+    "collector/eval/prompt_lab.py": "6756d77c5ceaf4c677a60262c3ea9f2aa451936a63630ecc4ac1c3aa852c2168",
+    "collector/eval/prompt_evidence.py": "e2a7c705bfefa48e5e18d795eb89bf874e3aef5cf232434a6952d52508b735fd",
+    "collector/eval/prompt_lab.html": "c139dee7c69864517ae97c7b49f267fcbfd6727cd03ac4ac64d5e793729f4b8c",
+    "collector/eval/prompts.json": "74b1fb9f5ef0a45ff9b7a2084882bff91d2a8d6626ec4f2df8b97b3fb025468e"
+  },
+  "git_commit": null,
+  "git_push": false
+}

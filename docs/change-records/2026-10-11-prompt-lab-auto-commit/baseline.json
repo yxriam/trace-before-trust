@@ -1,0 +1,11 @@
+{
+  "head": "2a46430d5189795730ea4fa36366de6fd8cd4e93",
+  "status": [
+    " M collector/eval/eval_account_scene_cards.py",
+    " M collector/eval/eval_account_scene_sentences.py",
+    " M collector/eval/eval_ray_single_language.py",
+    " M collector/eval/eval_ray_single_paragraph.py",
+    "?? docs/change-records/2026-10-10-prompt-auto-rewrite/",
+    "?? docs/specs/prompt-auto-rewrite.md"
+  ]
+}

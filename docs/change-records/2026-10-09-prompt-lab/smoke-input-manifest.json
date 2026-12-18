@@ -1,0 +1,24 @@
+{
+  "suite_sha256": "a158064ec25147a4c7889c1c0a2a3339cb717883d355d881064f752bc98e974b",
+  "model_calls": 8,
+  "parameters": {
+    "temperature": 0,
+    "top_p": 1,
+    "max_tokens": 512,
+    "thinking": false,
+    "repeat": 1,
+    "seed": 42
+  },
+  "fixtures": [
+    {
+      "name": "ocr.png",
+      "sha256": "539da664b865676ef4d704bd7cc29f01a0d0620676e87b1454ed22583f7e2052",
+      "bytes": 10257
+    },
+    {
+      "name": "red-blue.mp4",
+      "sha256": "595b7ee45bf18aa080c09cf96a33b07f74215ae152a45dcc260679fbb5bd55e9",
+      "bytes": 1881
+    }
+  ]
+}

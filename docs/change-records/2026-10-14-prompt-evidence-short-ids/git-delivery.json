@@ -1,0 +1,13 @@
+{
+  "source_commit": "3b2d102446597eda4ea2bff0387a6fc98ba823a1",
+  "branch": "refactor/module-layout",
+  "pushed": false,
+  "rollback_command": "git revert 3b2d102446597eda4ea2bff0387a6fc98ba823a1",
+  "runtime_rollback": "Restart only Prompt Lab 8016 after reverting; fixed input needs no migration",
+  "tests_before_commit": 87,
+  "lint_passed": true,
+  "other_worktree_changes_excluded": true,
+  "token_audit_read_only": true,
+  "token_audit_generation_calls": 0,
+  "delivery_docs": "Recorded in follow-up docs commit; see git log"
+}

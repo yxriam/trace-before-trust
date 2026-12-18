@@ -1,0 +1,11 @@
+{
+  "feature_commit": "53e9839ba7a59a37499a3432506b83ddbb9d2506",
+  "branch": "refactor/module-layout",
+  "pushed": false,
+  "program_tests": 52,
+  "browser_read_only_verified": true,
+  "model_generation_calls": 0,
+  "semantic_model_tested": false,
+  "excluded_other_evaluation_scripts": 4,
+  "personal_draft_committed": false
+}

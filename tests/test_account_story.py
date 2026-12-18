@@ -61,7 +61,7 @@ class SpecificStoryTests(unittest.TestCase):
         report=assess('我妈妈喜欢唱歌，是个活泼的人。')
         self.assertEqual(report['subjects'][0]['traits'],['活泼'])
         self.assertIn('帖子说母亲喜欢唱歌',report['conclusion'])
-        self.assertIn('文字把母亲形容为“活泼”，这是发帖者的描述',report['conclusion'])
+        self.assertIn('文字把母亲形容为活泼，这是发帖者的描述',report['conclusion'])
 
     def test_different_people_traits_are_not_mixed(self):
         report=assess('我妈妈喜欢唱歌，爸爸是个活泼的人。')
@@ -126,7 +126,7 @@ class SpecificStoryTests(unittest.TestCase):
         father=report['subjects'][0]
         self.assertEqual(father['voice_descriptions'],['低沉'])
         self.assertEqual(father['labelled_audio'],0)
-        self.assertIn('引用文字描述，不是音频测量',report['conclusion'])
+        self.assertIn('这是文字描述，不是音频测量',report['conclusion'])
         self.assertNotIn('声音素材',report['conclusion'])
 
     def test_bilingual_text_uses_same_evidence_and_preserves_original_quotes(self):

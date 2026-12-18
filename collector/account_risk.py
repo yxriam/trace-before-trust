@@ -9,6 +9,10 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 import account_story
+import media_samples
+import scenario_scoring
+import scam_kb
+import evidence_ids
 
 
 @dataclass(frozen=True)
@@ -44,10 +48,24 @@ RULES = (
          '可见编号样式可能提供订单线索；订单真实性和是否仍有效尚未核验', '冒充客服',
          '遮盖订单编号、条码及个人字段；售后或退款从原平台订单入口发起，独立核实来电。',
          '订单编号可能被借用于冒充客服；遮盖编号和个人字段，售后与退款只从原平台订单入口发起。', 2),
-    Rule('relations', '家人和同事关系', r'(?:我的|我家|my\s+)(?:爸爸|妈妈|父亲|母亲|丈夫|妻子|女儿|儿子|同事|老板|mother|father|mum|mom|dad|wife|husband|daughter|son|sister|brother|colleague)',
+    Rule('relations', '家人和同事关系', r'(?:我的|我家|my\s+)(?:爸爸|妈妈|父亲|母亲|丈夫|妻子|女儿|儿子|同事|老板|伴侣|男朋友|女朋友|对象|mother|father|mum|mom|dad|wife|husband|daughter|son|sister|brother|colleague|partner|boyfriend|girlfriend)',
          '出现关系称呼；只支持确认该表述存在，不能证明真实关系或信任程度', '冒充熟人',
          '减少可被拼接的关系与联系方式；紧急借款、代付款等请求，用既有联系方式向本人确认。',
          '关系称呼若确属本人，可能被借用于冒充熟人；遇到紧急借款或代付款，先用既有联系方式确认。', 1),
+    Rule('remote_relation', '异地亲密关系与各自所在地',
+         r'\b(?:while|whereas)\s+(?:he|she|they)\s+(?:is|are)\s+(?:studying|working|living|based)\s+(?:at|in)\s+[A-Z]|(?:男朋友|女朋友|伴侣|对象|老公|老婆|丈夫|妻子)(?:在|正在)\S{1,20}(?:读书|上学|工作|生活)',
+         '公开了与伴侣分处两地及各自的学校或城市；不能当面确认时，对方身份更难核实', '冒充伴侣或家人（含伪造的语音、视频通话）',
+         '和伴侣约定只有彼此知道的暗号或核验问题；任何紧急借钱、转账请求，挂断后用自己保存的号码回拨确认，视频通话里的人脸和声音不能单独作为证据。',
+         '公开的异地关系和各自所在地，可能被用来冒充伴侣发起紧急求助，甚至配上伪造的声音或视频；遇到借钱或转账请求，用约定暗号或自己保存的号码回拨确认。', 3),
+    Rule('investment_interest', '公开的投资兴趣',
+         r'stock market|investment opportunit|\binvest(?:ing|ments?)\b|\bcrypto|bitcoin|股票|炒股|投资机会|理财|加密货币|比特币',
+         '公开了对股票或投资的兴趣；这类信息常被用来定向推送荐股群或投资邀请', '投资诈骗（荐股群、假投资平台、冒充导师或熟人推荐）',
+         '不加入陌生人拉的荐股或投资群；任何投资平台先在新西兰金融市场管理局（FMA）或美国 SEC 查询是否持牌；不向所谓导师转账，也不下载对方指定的交易 App。',
+         '公开的投资兴趣可能招来定向的荐股群或假投资平台邀请；投资前先查平台是否持牌，不向陌生的所谓导师转账。', 2),
+    Rule('birthday', '完整出生日期', r'^(?:19|20)\d{2}年\d{1,2}月\d{1,2}日$|^(?:Born on|Birthday)\b.{0,30}(?:19|20)\d{2}',
+         '公开了完整的出生年月日；常被用作身份核验答案或密码线索', '冒充本人通过身份核验、猜测密码或安全问题',
+         '把出生日期设为仅自己可见；不用生日做密码或安全问题答案；来电要求核对生日时，挂断后从官方号码回拨。',
+         '公开的完整出生日期可能被用来冒充本人通过身份核验或猜测密码；把出生日期设为仅自己可见，不用生日做密码。', 2),
     Rule('job', '明确的求职需求', r'^(?:求职|找工作)[：:，, ]|(?:我|本人).{0,8}(?:正在|目前|近期|想|在|需要).{0,5}(?:找工作|找兼职|求职)|\b(?:I am|I.m|currently)\s+looking for (?:a job|work)\b',
          '出现求职需求表述；发布者归属与当前是否仍有需求需要核实', '虚假招聘',
          '若需求仍有效，从单位官方渠道核验岗位；警惕预付费用、垫资或与岗位无关的敏感资料请求。',
@@ -77,6 +95,7 @@ PUBLIC = re.compile(r'官方账号|本店|本公司|本机构|营业时间|门�
 PRIVATE = re.compile(r'私人账号|个人账号|个人生活记录|记录我的生活|personal account|personal diary', re.I)
 OFFICIAL = re.compile(r'(?:官方|唯一)(?:网站|电话|客服|联系|入口)\s*[:：]|官网\s*[:：]|official (?:website|contact|support)\s*:', re.I)
 NEGATIVE_NEED = re.compile(r'(?:不|没有|不再|无需|not |no longer ).{0,6}(?:找工作|求职|租房|找房|出售|购买|looking for)', re.I)
+LIFE_EVENT = re.compile(r'^(?:搬到|搬家到|入读|就读于|毕业于|开始在|开始就读|离开|结婚|订婚|生活纪事|Moved to |Started (?:at|working|school)|Graduated|Got (?:married|engaged)|Left )', re.I)
 RELATION = re.compile(next(rule.pattern for rule in RULES if rule.key=='relations'),re.I)
 
 
@@ -149,12 +168,20 @@ def collect_evidence(result):
     evidence, seen = [], set()
     for item in result.get('text', []):
         text = ' '.join(str(item.get('text','')).split())[:1500]
-        if not text or text.casefold() in seen:
+        key = (text.casefold(), item.get('source_url'), item.get('date'), item.get('context'))
+        if not text or key in seen:
             continue
-        seen.add(text.casefold())
-        evidence.append({**item, 'id':f'E{len(evidence)+1}', 'text':text,
+        seen.add(key)
+        identifier = item.get('id') if evidence_ids.is_global(item.get('id'), 'E') else f'E{len(evidence)+1}'
+        evidence.append({**item, 'id':identifier, 'text':text,
                          'claim_type':evidence_type({**item,'text':text})})
     return evidence
+
+
+def source_fact(item):
+    fields = ('source_url', 'date', 'event_date', 'published_at', 'time_label', 'time_source', 'time_source_url', 'captured_at',
+              'post_url', 'time_scope', 'context', 'reposted', 'display_label', 'legacy_id')
+    return {'id': item['id'], 'text': account_story.safe_text(item['text']), **{k: item[k] for k in fields if k in item}}
 
 
 def _analyze_evidence(result, today=None):
@@ -170,6 +197,9 @@ def _analyze_evidence(result, today=None):
             hits = [(item,match) for item,match in hits if not NEGATIVE_NEED.search(item['text'])]
         if rule.key == 'credentials':
             hits = [(item,match) for item,match in hits if not EXAMPLE.search(item['text'])]
+        if rule.key == 'birthday':   # a bare date right after a Life Events entry ("搬到香港" / "1995年1月1日") is that event's date
+            order = {id(item): index for index, item in enumerate(evidence)}
+            hits = [(item,match) for item,match in hits if not (order[id(item)] and LIFE_EVENT.search(evidence[order[id(item)]-1]['text']))]
         if rule.key == 'transaction':
             hits = [(item,match) for item,match in hits if not re.search(r'(?:拒绝|未|没有|停止).{0,6}(?:垫资|付款|提供)',item['text'])]
         if not hits:
@@ -235,9 +265,22 @@ def _analyze_evidence(result, today=None):
         if not present:
             rows.append({'key':'unknown_'+key,'focus':focus,'evidence_ids':[],'excerpts':[], 'effect':'无法评估；未识别到明确文字依据，不代表此类信息或行为不存在。',
                          'strength':'证据不足','recommendation':'如需评估，补充可见的原文、日期与上下文。','risk':False,'review':'未采集到或无法识别，不作为负面判断。'})
+    # CF5: whole scam scenarios are scored (R = S x K x N x T x C) and their findings lead the warning;
+    # the earlier severity/recency order of single findings stays as the tie-break and is kept for comparison.
+    by_id = {item['id']: item for item in evidence}
+    samples = media_samples.find(result)   # the owner's own face / voice files (S = 3); empty when media is not on disk
+    by_id.update({sample['id']: {'id': sample['id'], 'text': '', 'context': 'post', 'date': sample['date']} for sample in samples})
+    scenarios = scenario_scoring.score(
+        rows, by_id, lambda item: (today-published_date(item.get('date',''))).days if published_date(item.get('date','')) else None,
+        lambda item: bool(item.get('context')=='comment' or item.get('reposted') or REPOST.search(item['text']) or EXAMPLE.search(item['text'])),
+        extra={'media_sample': [sample['id'] for sample in samples[:3]]})
+    scenarios = scam_kb.attach(scenarios)   # public cases as grounds; the query uses template and finding keys only
+    rank = {key: scenario['score'] for scenario in reversed(scenarios) for key in scenario['findings']}
+    rank.update({row['key']: rank['relations'] for row in rows if row.get('personal_relation') and 'relations' in rank})
+    previous = [row['key'] for row in sorted((row for row in rows if row.get('risk')),key=lambda row:(-row['impact'],row['stale'],not row['active_profile']))]
     priorities = []
     used = set()
-    for row in sorted((row for row in rows if row.get('risk')),key=lambda row:(-row['impact'],row['stale'],not row['active_profile'])):
+    for row in sorted((row for row in rows if row.get('risk')),key=lambda row:(-rank.get(row['key'],0),-row['impact'],row['stale'],not row['active_profile'])):
         if set(row['evidence_ids']) <= used:
             continue
         used.update(row['evidence_ids'])
@@ -255,14 +298,15 @@ def _analyze_evidence(result, today=None):
     narrative,subjects=account_story.paragraphs(result,evidence,account,visible,rows)
     narrative_en,_=account_story.paragraphs(result,evidence,account,visible,rows,language='en')
     return {'version':'3','method':'基于可见证据的中英文信息摘要与具体防范；不生成人物攻击方案', 'generated_at':datetime.now(timezone.utc).isoformat(),
+            'source_url':result.get('source_url'),
             'generation':{'kind':'rules','model':None},
             'account_purpose':account,'visibility':visible,
             'scope':f"本次采集 {len(evidence)} 条去重可见文字、{len(result.get('media',[]))} 条媒体记录；不代表完整账号历史。",
             'limits':['图片与视频内容未做识别，音频未转写；不从外貌推断身份或风险。','评论与公开互动未完整采集；关注、点赞及单次互动不用于推断信任或经济状况。',
                       '帖子表述不等于现实事实；发布者归属、未知日期与当前有效性需要复核。','信息暴露、可见防范表述与实际防诈骗能力分别处理；能力无法评估。',
                       '规则只覆盖明确文字线索；复杂语境与未识别信息无法评估，未识别到风险不等于安全。'],
-            'rows':rows,'priorities':priorities,'protections':protections,
-            'source_facts':[{'id':item['id'],'text':account_story.safe_text(item['text'])} for item in evidence],
+            'rows':rows,'priorities':priorities,'scenarios':scenarios,'previous_ranking':previous,'media_samples':samples,'protections':protections,
+            'source_facts':[source_fact(item) for item in evidence],
             'subjects':subjects,'narrative':narrative,'conclusion':'\n\n'.join(narrative),
             'narrative_en':narrative_en,'conclusion_en':'\n\n'.join(narrative_en)}
 
@@ -296,7 +340,7 @@ def classification_only(report):
         en='This account: account type undetermined. The material does not distinguish personal from business use.'+refs+' Personal-account risk analysis is paused.'
     return {**report,'analysis_scope':scope,'generation':{'kind':'classification','model':None,'skip_reason':scope['reason']},
             'method':'先按用途证据分类，仅私人账号进入风险分析',
-            'rows':[],'priorities':[],'protections':[],'subjects':[],
+            'rows':[],'priorities':[],'scenarios':[],'previous_ranking':[],'protections':[],'subjects':[],
             'narrative':[zh],'conclusion':zh,'narrative_en':[en],'conclusion_en':en}
 
 
@@ -312,5 +356,5 @@ def analyze(result, today=None):
             'account_purpose':account,'visibility':visible,
             'scope':f"本次采集 {len(evidence)} 条去重可见文字、{len(result.get('media',[]))} 条媒体记录；不代表完整账号历史。",
             'limits':['用途分类仅依据已采集的文字与上下文；公开可见不等于企业账号，未识别图片或声音。'],
-            'source_facts':[{'id':item['id'],'text':account_story.safe_text(item['text'])} for item in evidence]}
+            'source_facts':[source_fact(item) for item in evidence]}
     return classification_only(report)

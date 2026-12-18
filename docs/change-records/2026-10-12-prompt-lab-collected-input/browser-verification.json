@@ -1,0 +1,24 @@
+{
+  "draft_id": "1092de5f81364725b9edd9d62d782994",
+  "source_job": "c14cd9d5ff2348088f030cdecae25121",
+  "input_stats": {
+    "cases": 21,
+    "images": 18,
+    "videos": 2,
+    "text_counts": [
+      28
+    ],
+    "per_batch_limits": true,
+    "anti_fraud": true
+  },
+  "inventory_entries": 22,
+  "missing_video_files": 2,
+  "raw_originals_downloadable": 20,
+  "page_errors": [],
+  "write_requests": [],
+  "generation_calls": 0,
+  "asr_calls": 0,
+  "mobile_no_overflow": true,
+  "review_gate_unchecked": true,
+  "model_ready": true
+}

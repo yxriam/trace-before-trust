@@ -1,0 +1,17 @@
+{
+  "draft_id": "d55ab88f10384836be02c1c3fb754cb3",
+  "input": {
+    "images": 5,
+    "text": 28,
+    "all_global": true,
+    "dated_facts": 6,
+    "dated_images": 5
+  },
+  "full_uuid_copy_verified": true,
+  "human_labels_displayed": true,
+  "raw_json_hidden": true,
+  "mobile_no_overflow": true,
+  "page_errors": [],
+  "write_requests": [],
+  "model_generation_calls": 0
+}

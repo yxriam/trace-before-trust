@@ -1,0 +1,24 @@
+{
+  "run_id": "9def71bf1cd04e4da7cf34c0a580b8b3",
+  "model_calls": 2,
+  "rows": [
+    {
+      "prompt": "direct",
+      "status": "passed",
+      "text": "{\n  \"code\": \"K7\",\n  \"count\": 3\n}"
+    },
+    {
+      "prompt": "structured",
+      "status": "passed",
+      "text": "{\"code\":\"K7\",\"count\":3}"
+    }
+  ],
+  "page_errors": [],
+  "review_saved_separately": true,
+  "original_report_sha256": "98bf0653625556895bf1c691f3ec60f972177d4ca926551df5c9c6334de43edf",
+  "download_matches_report": true,
+  "html_report_opened": true,
+  "mobile_overflow": false,
+  "browser": "existing Edge via Playwright, headless",
+  "review_note_is_interface_fixture": true
+}

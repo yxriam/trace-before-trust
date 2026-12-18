@@ -1,0 +1,11 @@
+{
+  "run_id": "dcd8e9ebb79741d2bc2e32bdb2a7ac89",
+  "new_material_sha256": "12a2853edd46ebd70d2bdf7de060c696fcab686b3a668c6ec783fb1f8aa4e421",
+  "images": 5,
+  "repeat": 3,
+  "passed": 3,
+  "normal_finish": true,
+  "new_global_id_format_acceptance": true,
+  "semantic_acceptance": false,
+  "model_calls": 3
+}
