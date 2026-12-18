@@ -1,6 +1,7 @@
 """End-to-end audit tests create disposable Git repositories, never the main remote."""
 import importlib.util
 import json
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -161,6 +162,7 @@ class AutoCommitTests(unittest.TestCase):
         self.assertFalse(report['pushed'])
         self.assertEqual(self.git('rev-parse', 'HEAD'), report['handoff_commit'])
 
+    @unittest.skipUnless(shutil.which('powershell.exe'), 'the audit parses .ps1 files with Windows PowerShell')
     def test_invalid_powershell_is_rejected_without_executing_script(self):
         self.write('scripts/start-prompt-lab.ps1', 'param([switch]$Broken\n')
         report = auto.audit(self.root)
