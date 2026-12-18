@@ -1,6 +1,6 @@
 <div align="center">
 
-# Talking Head Lab · AI 媒体实验室
+# Trace Before Trust
 
 **一条链接，看清一个社交账号暴露了什么、能被伪造成什么、又该怎么识别。**
 
@@ -8,7 +8,7 @@
 
 [中文](README.md) · [English](README.en.md)
 
-[![CI](https://github.com/yxriam/talking-head-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/yxriam/talking-head-lab/actions/workflows/ci.yml)
+[![CI](https://github.com/yxriam/trace-before-trust/actions/workflows/ci.yml/badge.svg)](https://github.com/yxriam/trace-before-trust/actions/workflows/ci.yml)
 ![Node](https://img.shields.io/badge/Node.js-%E2%89%A522.13-339933)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![Local first](https://img.shields.io/badge/数据-默认不出本机-1f6f54)
@@ -81,11 +81,12 @@
 
 ## 为什么不一样
 
-| | 常见做法 | Talking Head Lab |
+| | 常见做法 | Trace Before Trust |
 |---|---|---|
 | **覆盖范围** | 爬虫、换脸工具、检测器各是各的项目 | 采集、分析、生成、检测在一个工作台里，素材按资源 ID 直接流转 |
 | **数据去向** | 上传到云端 API | 采集数据、分析模型、生成与检测默认都在本机；云端接口需要你主动勾选 |
 | **风险分析** | 给一个风险分数或人物画像 | 先分类、后分析；每句提醒附原文编号，不打分、不画像、不输出话术 |
+| **警示依据** | 模型凭印象下结论 | 每个骗局场景检索并引用 FMA、ANZ、FTC、公安部等发布的公开案例（类型过滤 + BM25 + 向量混合检索）；发出的查询只含场景类别，个人资料不出本机 |
 | **采集结果** | 只保留抓到的 | 抓到的、只拿到链接的、失败的分别标注，来源和时间可追溯 |
 | **生成** | 绑定一个模型 | 5 个人像模型同一入口横向对比，按各自能力选择构图与时长 |
 | **检测** | 单模型输出真/假 | 5 个模型加取证指标并列，给出阈值、时间段和“不确定” |
@@ -98,8 +99,8 @@
 **只想看界面**（只需要 Node.js 22.13+，不需要 GPU）：
 
 ```powershell
-git clone https://github.com/yxriam/talking-head-lab.git
-cd talking-head-lab/web
+git clone https://github.com/yxriam/trace-before-trust.git
+cd trace-before-trust/web
 npm ci
 npm run dev -- --host 127.0.0.1 --port 3100
 ```
@@ -126,6 +127,7 @@ powershell -ExecutionPolicy Bypass -File scripts\start.ps1              # 每天
 | ② 社工分析 | `web/app/studio/AccountRiskReport.tsx` | `/crawl/jobs/{id}/analyze` | `collector/account_risk.py` → `account_story.py` → `account_llm.py` → `inference/local_account_model.py` | Windows 规则 + WSL 模型 |
 | ③ 生成 | `web/app/studio/Studio.tsx` | `/api/jobs` | `inference/server.py`、`generate.py`、`video_profiles.py`、`tokenhub.py` | WSL GPU · 8002 |
 | ④ 检测 | `web/app/studio/Studio.tsx` | `/api/jobs` | `inference/detect.py`、`truthscan.py` | WSL GPU · 8002 |
+| ⑤ 案例检索（RAG） | 分析结果的“同类真实案例” | 随 ② 返回 | `collector/scam_kb.py`（入库、检索、本机/Azure 切换）、`collector/knowledge/` | Windows（Azure 可选） |
 
 ```mermaid
 flowchart LR
@@ -137,7 +139,7 @@ flowchart LR
 ```
 
 ```text
-talking-head-lab/
+trace-before-trust/
 ├─ web/          工作台前端（React 19 + vinext）
 ├─ collector/    ① 爬取 + ② 分析规则与桥接（Windows 服务）
 │  └─ eval/      分析链路的模型评测脚本与冻结用例
@@ -177,6 +179,7 @@ powershell -ExecutionPolicy Bypass -File scripts\test.ps1   # 全部程序测试
 | 各模块怎么改、怎么测 | [开发指南](docs/guides/DEVELOPMENT.md) |
 | 现在做到哪了、还有什么没做 | [项目状态](docs/STATUS.md) |
 | 展示素材从哪来 | [素材来源](docs/showcase/PROVENANCE.md) |
+| 真实运行的耗时、成本与检索评测 | [ROI](docs/ROI.md) |
 
 ## 负责任地使用
 
